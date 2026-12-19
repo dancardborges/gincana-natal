@@ -2534,6 +2534,13 @@ const fanfare=()=>tone([523,659,784,1047,784,1047],.12);
 const jingle=()=>tone([659,659,659,659,659,659,659,784,523,587,659],.13,'sine',.09);
 const boing=()=>tone([392,330,262],.16,'sawtooth',.05);
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+/* ---------- conexão entre TV e celulares (ntfy.sh, gratuito) ---------- */
+const NTFY='https://ntfy.sh/',topicOf=id=>'gincana-natal-'+id;
+function pub(id,obj){try{fetch(NTFY+topicOf(id),{method:'POST',body:JSON.stringify(obj)}).catch(()=>{})}catch(e){}}
+function sub(id,cb,onstate){let es;try{es=new EventSource(NTFY+topicOf(id)+'/sse?since=all');
+  es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;cb(JSON.parse(m.message))}catch(x){}};
+  es.onopen=()=>onstate&&onstate(true);es.onerror=()=>onstate&&onstate(false)}catch(e){}return es}
+function chainTarget(names,p,out,who){let t=names[p[names.indexOf(who)]],g=0;while(out.includes(t)&&t!==who&&g++<99)t=names[p[names.indexOf(t)]];return t}
 /* ---------- convidado ---------- */
 const hash=location.hash.slice(1);
 if(hash.startsWith('sorteio-')){guest(decode(hash))}else{host()}
@@ -2546,6 +2553,7 @@ function guest(d){
   let mine=null;try{mine=localStorage.getItem(lockKey)}catch(e){}
   const show=i=>{
     try{localStorage.setItem(lockKey,String(i))}catch(e){}
+    if(d.t==='c')return chocGuest(i);
     const target=d.n[d.p[i]];
     g.innerHTML=`<h1>${title}</h1><p>Oi, <b>${esc(d.n[i])}</b>! Esconda a tela e toque no cartão.</p>
       <div class="reveal" id="card" role="button" tabindex="0">Toque para revelar 🎁</div>
@@ -2554,6 +2562,32 @@ function guest(d){
     let busy=false;const open=()=>{if(busy||c.classList.contains('open'))return;busy=true;c.classList.add('shake');c.textContent='🥁 Rufem os tambores...';buzz([60,60,60]);tone([196,196,196,196,196,196],.1,'square',.03);setTimeout(()=>{c.classList.remove('shake');reallyOpen();jingle();buzz(200);burst=140},950)};const reallyOpen=()=>{c.classList.add('open');c.innerHTML=`<div><div class="muted small" style="color:#476">Você tirou</div><div class="name">${esc(target)}</div><div style="margin-top:12px;font-size:16px">${d.t==='c'?'Guarde segredo até a sua vez!':'Vá até a árvore e escolha um presente para essa pessoa. 🎄'}</div></div>`};
     c.onclick=open;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')open()};
   };
+  function chocGuest(i){
+    const me=d.n[i];let st=null,sent=-1,opened=-1,live=false;
+    const render=()=>{
+      const head=`<h1>${title}</h1><p>Você é <b>${esc(me)}</b></p>`;
+      if(!st){g.innerHTML=head+`<div class="panel"><p style="font-size:20px">⏳ Aguarde! A brincadeira ainda vai começar.</p><p class="muted">Deixe esta tela aberta. Quando for a sua vez, ela avisa.</p></div>`;return}
+      const alive=d.n.filter(x=>!st.out.includes(x));
+      if(alive.length===1){g.innerHTML=head+`<div class="panel"><div class="fancy" style="font-size:48px;color:var(--gold)">🏆 ${esc(alive[0])}</div><p>ganhou o pote!</p></div>`;return}
+      if(st.turn===me){
+        if(sent===st.seq){g.innerHTML=head+`<div class="panel"><p style="font-size:22px">✅ Pronto! Agora olhe para a TV.</p></div>`;return}
+        const target=chainTarget(d.n,d.p,st.out,me);
+        g.innerHTML=head+`<div class="panel" style="padding:14px"><div class="fancy" style="font-size:40px;color:var(--gold)">É a sua vez!</div>
+          ${st.out.includes(me)?'<p>Você foi tirado(a) 🍫 Deixe os R$ 20 e pegue um chocolate da mesa. Mas antes, é sua vez de tirar!</p>':''}</div>
+          <div class="reveal" id="card" role="button" tabindex="0">Toque para ver quem você tirou 🎁</div>
+          <p id="tip" class="muted">Vá lá na frente. Fale da pessoa: qualidades, gostos, jeito de ser... e deixe todo mundo adivinhar!</p>
+          <button id="done" style="font-size:20px;width:100%" hidden>Pronto, já falei! Passar a vez</button>`;
+        const c=$('card'),openCard=()=>{opened=st.seq;c.classList.add('open');c.innerHTML=`<div><div class="muted small" style="color:#476">Você tirou</div><div class="name">${esc(target)}</div><div style="margin-top:12px;font-size:16px">Não fale o nome ainda!</div></div>`;$('done').hidden=false};
+        if(opened===st.seq)openCard();
+        let busy=false;c.onclick=()=>{if(busy||c.classList.contains('open'))return;busy=true;c.classList.add('shake');c.textContent='🥁 Rufem os tambores...';buzz([60,60,60]);tone([196,196,196,196,196,196],.1,'square',.03);setTimeout(()=>{c.classList.remove('shake');openCard();jingle();buzz(200)},950)};
+        $('done').onclick=()=>{sent=st.seq;pub(d.id,{k:'ok',from:me,seq:st.seq});render()};
+        return}
+      if(st.out.includes(me)){g.innerHTML=head+`<div class="panel"><p style="font-size:20px">🍫 Você já saiu da brincadeira.</p><p class="muted">Agora é a vez de <b>${esc(st.turn||'...')}</b>. Torça por quem ainda está no jogo!</p></div>`;return}
+      g.innerHTML=head+`<div class="panel"><p style="font-size:20px">⏳ Aguarde a sua vez.</p><p>${st.turn?`Agora é a vez de <b>${esc(st.turn)}</b>.`:'Estamos sorteando quem começa...'}</p><p class="muted small">Deixe esta tela aberta. Quando chegar a sua vez, o celular vibra.</p></div>`;
+    };
+    render();
+    sub(d.id,m=>{if(m.k!=='s'||(st&&m.seq<=st.seq))return;const wasMine=st&&st.turn===me;st=m;if(st.turn===me&&!wasMine){buzz([200,100,200]);jingle()}render()},ok=>{if(live!==ok){live=ok;render()}});
+  }
   if(mine!==null&&d.n[+mine]!==undefined){show(+mine);return}
   g.innerHTML=`<h1>${title}</h1><h2 style="margin-top:16px;font-family:Nunito;font-weight:900;font-size:24px">Quem é você?</h2>
     <p class="muted small">Toque no seu nome. Este celular só pode revelar um sorteio.</p>
@@ -2570,7 +2604,7 @@ function guest(d){
 function host(){
 $('host').hidden=false;
 const DEFAULT_NAMES=['Danilo','Bianca','Paulo','Sandra','Jonas','Jonatas','Helena','Brian','Jota','Luana','Ronaldo'];
-const blank=()=>({names:DEFAULT_NAMES.slice(),baseUrl:'',valor:20,view:'nomes',revealed:false,chocTurn:null,choc:null,out:[],amigo:null,
+const blank=()=>({names:DEFAULT_NAMES.slice(),baseUrl:'',valor:20,view:'nomes',revealed:false,chocTurn:null,chocSeq:0,choc:null,out:[],amigo:null,
   lad:{rounds:1,nJokers:1,jMode:'r',jKey:null,jokers:[],used:[],holds:null,order:null,turn:0,log:[],pending:null}});
 let S=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.names&&s.names.length)S=Object.assign(blank(),s,{lad:Object.assign(blank().lad,s.lad||{})})}catch(e){}
@@ -2644,35 +2678,41 @@ function renderChoc(){
 $('players').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const x=b.dataset.n;
   const names=S.choc?S.choc.names:S.names;
   const wasOut=S.out.includes(x);if(wasOut)S.out=S.out.filter(y=>y!==x);else{S.out.push(x);S.chocTurn=x}
-  save();renderChoc();if(!wasOut)boing();
+  sync();renderChoc();if(!wasOut)boing();
   const alive=names.filter(y=>!S.out.includes(y));
   if(alive.length===1&&!wasOut)celebrate(`🏆 ${esc(alive[0])}`,`leva o pote de ${$('pot').textContent} e os chocolates!`);
 };
-$('resetChoc').onclick=()=>{S.out=[];S.chocTurn=null;save();renderChoc()};
+$('resetChoc').onclick=()=>{S.out=[];S.chocTurn=null;sync();renderChoc()};
+let ES=null,ESid=null,live=false,advancing=-1;
+function sync(){if(!S.choc)return save();S.chocSeq=(S.chocSeq||0)+1;save();pub(S.choc.id,{k:'s',seq:S.chocSeq,turn:S.chocTurn,out:S.out})}
+function connect(){if(!S.choc||ESid===S.choc.id)return;ES&&ES.close();ESid=S.choc.id;live=false;
+  ES=sub(S.choc.id,m=>{if(m.k==='ok'&&m.from===S.chocTurn&&m.seq===S.chocSeq&&advancing!==m.seq){advancing=m.seq;showDrawn()}},ok=>{live=ok;const e=$('liveDot');if(e)e.textContent=ok?'🟢 Celulares conectados':'🟡 Conectando aos celulares...'});
+  setTimeout(sync,1500)}
 function chocNames(){return S.choc?S.choc.names:S.names}
 function renderChain(){const names=chocNames(),alive=names.filter(x=>!S.out.includes(x)),c=$('chain');
+  connect();
   if(names.length<3){c.innerHTML='';return}
   if(alive.length===1){c.innerHTML=`<div class="fancy big">🏆 ${esc(alive[0])}</div><p>ganhou o pote!</p>`;return}
   if(!S.chocTurn){c.innerHTML=`<div class="big fancy" id="slot">Quem começa?</div><div class="row" style="justify-content:center;margin-top:14px"><button id="pickStart" class="red" style="font-size:22px;padding:16px 28px">🎲 Sortear quem começa</button></div>`;
     $('pickStart').onclick=pickStart;return}
   const t=S.chocTurn;
   c.innerHTML=`<p class="muted" style="margin:0">Agora é a vez de</p><div class="big fancy">${esc(t)}</div>
-    <p style="font-size:19px">${esc(t)}, veja no celular quem você tirou e fale em voz alta!</p>
-    <div class="row" style="justify-content:center"><button id="showDrawn">Mostrar na tela quem ${esc(t)} tirou</button></div>`;
+    <p style="font-size:19px">${esc(t)}, o seu celular foi liberado! Veja quem você tirou, fale da pessoa e toque em <b>Pronto</b>.</p>
+    <p class="muted small" id="liveDot">${live?'🟢 Celulares conectados':'🟡 Conectando aos celulares...'}</p>
+    <div class="row" style="justify-content:center"><button class="ghost" id="showDrawn">Sem celular? Revelar pela TV</button></div>`;
   $('showDrawn').onclick=showDrawn;
 }
 function pickStart(){if(!S.choc){toast('Gere o sorteio primeiro.');return}
   const alive=chocNames().filter(x=>!S.out.includes(x)),win=alive[rnd(alive.length)],slot=$('slot');$('pickStart').disabled=true;
   let k=0,delay=50;const step=()=>{slot.textContent=alive[k++%alive.length];tick();delay*=1.12;
-    if(delay<420)setTimeout(step,delay);else{slot.textContent=win;S.chocTurn=win;save();fanfare();burst=60;setTimeout(renderChoc,1400)}};step();}
-function showDrawn(){const d=S.choc,t=S.chocTurn;if(!d)return;const i=d.names.indexOf(t);let target=d.names[d.p[i]];
+    if(delay<420)setTimeout(step,delay);else{slot.textContent=win;S.chocTurn=win;sync();fanfare();burst=60;setTimeout(renderChoc,1400)}};step();}
+function showDrawn(){const d=S.choc,t=S.chocTurn;if(!d)return;let target=chainTarget(d.names,d.p,S.out,t);
   // se o tirado já saiu (correção manual), segue a corrente até alguém no jogo
-  let guard=0;while(S.out.includes(target)&&target!==t&&guard++<99)target=d.names[d.p[d.names.indexOf(target)]];
   if(target===t)return;
   ov(`<p style="font-size:20px">${esc(t)} tirou...</p><div class="fancy" id="dr" style="font-size:72px;color:var(--gold)">🥁</div>`);
   tone([196,196,196,196,196,196,196,196],.1,'square',.03);
   setTimeout(()=>{$('dr').textContent=target;eliminate(target)},1000);}
-function eliminate(x){S.out.push(x);S.chocTurn=x;save();renderChoc();boing();
+function eliminate(x){S.out.push(x);S.chocTurn=x;sync();renderChoc();boing();
   const alive=chocNames().filter(y=>!S.out.includes(y));
   if(alive.length===1){S.chocTurn=null;save();setTimeout(()=>celebrate(`🏆 ${esc(alive[0])}`,`leva o pote de ${$('pot').textContent} e os chocolates!`),1300)}
   else $('ovBox').insertAdjacentHTML('beforeend',`<p style="font-size:20px">sai da brincadeira 🍫 e agora é a vez de <b>${esc(x)}</b>!</p><button data-close>Continuar</button>`),$('ovBox').querySelector('[data-close]').onclick=()=>$('ov').hidden=true}
