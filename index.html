@@ -141,8 +141,9 @@ main,header,.guest{position:relative;z-index:1}
     </div>
   </div>
   <div class="panel">
-    <h2>2. Quem saiu da brincadeira?</h2>
-    <p class="muted small">Toque no nome de quem foi tirado para eliminar. Toque de novo para desfazer. Quando sobrar só um, ele leva o pote.</p>
+    <h2>2. A corrente do chocolate</h2>
+    <div id="chain" style="text-align:center;margin:8px 0 18px"></div>
+    <p class="muted small">Quem foi tirado deixa os R$ 20 no pote, pega um chocolate da mesa, sai da brincadeira e passa a ser a vez dele. Se precisar corrigir, toque no nome abaixo para tirar ou voltar alguém. Quem você tirar vira a próxima vez.</p>
     <div class="grid" id="players"></div>
     <div class="row" style="margin-top:12px"><button class="ghost" id="resetChoc">Recomeçar eliminação</button></div>
   </div>
@@ -2563,7 +2564,7 @@ function guest(d){
 function host(){
 $('host').hidden=false;
 const DEFAULT_NAMES=['Danilo','Bianca','Paulo','Sandra','Jonas','Jonatas','Helena','Brian','Jota','Luana','Ronaldo'];
-const blank=()=>({names:DEFAULT_NAMES.slice(),baseUrl:'',valor:20,view:'nomes',revealed:false,choc:null,out:[],amigo:null,
+const blank=()=>({names:DEFAULT_NAMES.slice(),baseUrl:'',valor:20,view:'nomes',revealed:false,chocTurn:null,choc:null,out:[],amigo:null,
   lad:{rounds:1,nJokers:1,jMode:'r',jKey:null,jokers:[],used:[],holds:null,order:null,turn:0,log:[],pending:null}});
 let S=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.names&&s.names.length)S=Object.assign(blank(),s,{lad:Object.assign(blank().lad,s.lad||{})})}catch(e){}
@@ -2609,6 +2610,7 @@ function drawBlock(kind,box,info){
 function newDraw(kind){
   if(S.names.length<3){toast('Cadastre pelo menos 3 nomes.');return}
   if(S[kind]&&!confirmBox('Já existe um sorteio. Gerar outro invalida o QR Code anterior.',()=>{S[kind]=null;newDraw(kind)}))return;
+  if(kind==='choc'){S.out=[];S.chocTurn=null}
   S[kind]={id:Date.now().toString(36)+rnd(1e6).toString(36),names:S.names.slice(),p:derange(S.names.length)};
   if(kind==='amigo')S.lad=Object.assign(blank().lad,{rounds:S.lad.rounds,nJokers:S.lad.nJokers});
   save();renderAll();
@@ -2630,16 +2632,44 @@ function renderChoc(){
   $('pot').textContent=(n*S.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
   $('potSub').textContent=`${n} × R$ ${S.valor} + ${n} chocolate${n===1?'':'s'} 🍫`;
   $('remain').textContent=n?(alive.length===1?`🏆 ${alive[0]} venceu!`:`${alive.length} ainda no jogo`):'';
+  renderChain();
   $('players').innerHTML=names.map(x=>`<button class="player${S.out.includes(x)?' out':''}${alive.length===1&&alive[0]===x?' win':''}" data-n="${esc(x)}">${esc(x)}</button>`).join('');
 }
 $('players').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const x=b.dataset.n;
   const names=S.choc?S.choc.names:S.names;
-  const wasOut=S.out.includes(x);if(wasOut)S.out=S.out.filter(y=>y!==x);else S.out.push(x);
+  const wasOut=S.out.includes(x);if(wasOut)S.out=S.out.filter(y=>y!==x);else{S.out.push(x);S.chocTurn=x}
   save();renderChoc();if(!wasOut)boing();
   const alive=names.filter(y=>!S.out.includes(y));
   if(alive.length===1&&!wasOut)celebrate(`🏆 ${esc(alive[0])}`,`leva o pote de ${$('pot').textContent} e os chocolates!`);
 };
-$('resetChoc').onclick=()=>{S.out=[];save();renderChoc()};
+$('resetChoc').onclick=()=>{S.out=[];S.chocTurn=null;save();renderChoc()};
+function chocNames(){return S.choc?S.choc.names:S.names}
+function renderChain(){const names=chocNames(),alive=names.filter(x=>!S.out.includes(x)),c=$('chain');
+  if(names.length<3){c.innerHTML='';return}
+  if(alive.length===1){c.innerHTML=`<div class="fancy big">🏆 ${esc(alive[0])}</div><p>ganhou o pote!</p>`;return}
+  if(!S.chocTurn){c.innerHTML=`<div class="big fancy" id="slot">Quem começa?</div><div class="row" style="justify-content:center;margin-top:14px"><button id="pickStart" class="red" style="font-size:22px;padding:16px 28px">🎲 Sortear quem começa</button></div>`;
+    $('pickStart').onclick=pickStart;return}
+  const t=S.chocTurn;
+  c.innerHTML=`<p class="muted" style="margin:0">Agora é a vez de</p><div class="big fancy">${esc(t)}</div>
+    <p style="font-size:19px">${esc(t)}, veja no celular quem você tirou e fale em voz alta!</p>
+    <div class="row" style="justify-content:center"><button id="showDrawn">Mostrar na tela quem ${esc(t)} tirou</button></div>`;
+  $('showDrawn').onclick=showDrawn;
+}
+function pickStart(){if(!S.choc){toast('Gere o sorteio primeiro.');return}
+  const alive=chocNames().filter(x=>!S.out.includes(x)),win=alive[rnd(alive.length)],slot=$('slot');$('pickStart').disabled=true;
+  let k=0,delay=50;const step=()=>{slot.textContent=alive[k++%alive.length];tick();delay*=1.12;
+    if(delay<420)setTimeout(step,delay);else{slot.textContent=win;S.chocTurn=win;save();fanfare();burst=60;setTimeout(renderChoc,1400)}};step();}
+function showDrawn(){const d=S.choc,t=S.chocTurn;if(!d)return;const i=d.names.indexOf(t);let target=d.names[d.p[i]];
+  // se o tirado já saiu (correção manual), segue a corrente até alguém no jogo
+  let guard=0;while(S.out.includes(target)&&target!==t&&guard++<99)target=d.names[d.p[d.names.indexOf(target)]];
+  if(target===t)return;
+  ov(`<p style="font-size:20px">${esc(t)} tirou...</p><div class="fancy" id="dr" style="font-size:72px;color:var(--gold)">🥁</div>`);
+  tone([196,196,196,196,196,196,196,196],.1,'square',.03);
+  setTimeout(()=>{$('dr').textContent=target;eliminate(target)},1000);}
+function eliminate(x){S.out.push(x);S.chocTurn=x;save();renderChoc();boing();
+  const alive=chocNames().filter(y=>!S.out.includes(y));
+  if(alive.length===1){S.chocTurn=null;save();setTimeout(()=>celebrate(`🏆 ${esc(alive[0])}`,`leva o pote de ${$('pot').textContent} e os chocolates!`),1300)}
+  else $('ovBox').insertAdjacentHTML('beforeend',`<p style="font-size:20px">sai da brincadeira 🍫 e agora é a vez de <b>${esc(x)}</b>!</p><button data-close>Continuar</button>`),$('ovBox').querySelector('[data-close]').onclick=()=>$('ov').hidden=true}
 
 /* amigo ladrão */
 const COLORS=['#d7263d','#0f6b4c','#f4c152','#fdf6e9','#9c1b2c','#1d8a62'];
