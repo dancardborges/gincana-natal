@@ -66,6 +66,8 @@ nav button[aria-current=true]{background:var(--red);border-color:var(--red);colo
 #decor{position:fixed;left:0;right:0;bottom:0;height:150px;display:flex;align-items:flex-end;overflow:hidden;pointer-events:none;z-index:0;opacity:.95;white-space:nowrap}
 #decor svg{flex:none;display:block}
 body{padding-bottom:140px}
+#power{height:16px;border-radius:9px;background:var(--bg2);border:2px solid var(--gold);margin-top:12px;overflow:hidden}#power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f4c152,#d7263d)}
+#ladQr svg{width:150px;height:150px}
 #music{position:fixed;right:14px;bottom:14px;z-index:40;background:var(--bg2);border-color:var(--gold)}
 main,header,.guest{position:relative;z-index:1}
 #guest~#music{bottom:14px}
@@ -175,14 +177,16 @@ main,header,.guest{position:relative;z-index:1}
 <section id="v-ladrao" class="view">
   <div class="stage">
     <div>
-      <div class="wheelwrap"><div class="pointer"></div><canvas id="wheel" width="900" height="900" aria-label="Roleta. Clique ou aperte Enter para girar."></canvas></div>
+      <div class="wheelwrap"><div class="pointer"></div><canvas id="wheel" width="900" height="900" aria-label="Roleta. Segure o clique ou o Enter e solte para girar." style="touch-action:none"></canvas></div>
     </div>
     <div>
       <p class="muted" style="margin:0" id="roundTxt"></p>
       <div class="turn">Vez de <span id="turnName" style="color:var(--gold)"></span></div>
-      <p class="muted small">Clique na roleta, ou aperte Enter, Espaço ou o passador de slides.</p>
-      <div class="row"><button id="spin" class="red" style="font-size:22px;padding:16px 28px">Girar a roleta</button><button class="ghost" id="skip">Pular vez</button></div>
+      <p class="muted small">Segure o botão, a roleta ou o Enter e solte: quanto mais tempo segurar, mais forte ela gira!</p>
+      <div class="row"><button id="spin" class="red" style="font-size:22px;padding:16px 28px;touch-action:none">Segure para girar</button><button class="ghost" id="skip">Pular vez</button></div>
+      <div id="power" hidden><i></i></div>
       <div id="result" class="result" style="margin-top:16px" hidden></div>
+      <div class="row" id="ladQrRow" style="margin-top:16px;align-items:flex-start"><div class="qrbox" id="ladQr" style="padding:8px"></div><p class="small" style="flex:1;min-width:160px">📱 <b>Acompanhe pelo celular!</b> Aponte a câmera e toque no seu nome. Quem está com o Coringa fica sabendo pela tela do celular.</p></div>
     </div>
   </div>
   <div class="two">
@@ -192,7 +196,7 @@ main,header,.guest{position:relative;z-index:1}
     </div>
     <div class="panel">
       <h2>Regras desta rodada</h2>
-      <div class="row"><label for="rounds">Rodadas</label><select id="rounds" style="width:90px"><option>1</option><option>2</option><option>3</option></select></div>
+      <div class="row"><label for="rounds">Rodadas (cada um gira uma vez por rodada)</label><select id="rounds" style="width:90px"><option>1</option><option>2</option><option>3</option></select></div>
       <div class="row" style="margin-top:10px"><label for="nJokers">Coringas</label><input id="nJokers" type="number" min="0" style="width:80px"><label for="jMode">mudam de dono a cada</label><select id="jMode" style="width:130px"><option value="r">rodada</option><option value="j">jogada</option></select></div>
       <p class="muted small">O app esconde o Coringa com alguém, em segredo, e troca de dono sozinho. Se a roleta cair em quem está com ele, o Coringa aparece: essa pessoa fica imune e quem girou continua com o próprio presente.</p><div class="row"><button class="ghost" id="peekJoker">Espiar quem está com o Coringa</button></div>
       <div class="row" style="margin-top:10px"><button class="ghost" id="shuffleOrder">Embaralhar ordem</button><button class="ghost" id="resetLadrao">Recomeçar amigo ladrão</button><button class="ghost" id="hideLad">Esconder de novo</button></div>
@@ -2548,12 +2552,13 @@ if(hash.startsWith('sorteio-')){guest(decode(hash))}else{host()}
 function guest(d){
   const g=$('guest');g.hidden=false;
   if(!d||!d.n){g.innerHTML='<h1>Ops!</h1><p>Não consegui ler este QR Code. Peça para o anfitrião mostrar de novo.</p>';return}
-  const title=d.t==='c'?'Sorteio do chocolate':'Amigo secreto';
+  const title=d.t==='c'?'Sorteio do chocolate':d.t==='l'?'Amigo ladrão':'Amigo secreto';
   const lockKey='gincana-lock-'+d.id;
   let mine=null;try{mine=localStorage.getItem(lockKey)}catch(e){}
   const show=i=>{
     try{localStorage.setItem(lockKey,String(i))}catch(e){}
     if(d.t==='c')return chocGuest(i);
+    if(d.t==='l')return ladGuest(i);
     const target=d.n[d.p[i]];
     g.innerHTML=`<h1>${title}</h1><p>Oi, <b>${esc(d.n[i])}</b>! Esconda a tela e toque no cartão.</p>
       <div class="reveal" id="card" role="button" tabindex="0">Toque para revelar 🎁</div>
@@ -2562,6 +2567,20 @@ function guest(d){
     let busy=false;const open=()=>{if(busy||c.classList.contains('open'))return;busy=true;c.classList.add('shake');c.textContent='🥁 Rufem os tambores...';buzz([60,60,60]);tone([196,196,196,196,196,196],.1,'square',.03);setTimeout(()=>{c.classList.remove('shake');reallyOpen();jingle();buzz(200);burst=140},950)};const reallyOpen=()=>{c.classList.add('open');c.innerHTML=`<div><div class="muted small" style="color:#476">Você tirou</div><div class="name">${esc(target)}</div><div style="margin-top:12px;font-size:16px">${d.t==='c'?'Guarde segredo até a sua vez!':'Vá até a árvore e escolha um presente para essa pessoa. 🎄'}</div></div>`};
     c.onclick=open;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')open()};
   };
+  function ladGuest(i){
+    const me=d.n[i];let st=null;
+    const render=()=>{let h=`<h1>${title}</h1><p>Você é <b>${esc(me)}</b></p>`;
+      if(!st){g.innerHTML=h+'<div class="panel"><p style="font-size:20px">⏳ Conectando à brincadeira...</p><p class="muted">Deixe esta tela aberta.</p></div>';return}
+      if(st.fin){g.innerHTML=h+'<div class="panel"><div class="fancy" style="font-size:40px;color:var(--gold)">Fim! 🎄</div><p style="font-size:20px">Agora pode abrir o seu presente! 🎁</p></div>';return}
+      if(st.jokers.includes(me))h+=`<div class="panel" style="border-color:var(--gold)"><div class="jokercard">🃏</div><div class="fancy" style="font-size:34px;color:var(--gold)">Você é o Coringa desta rodada!</div><p>Se a roleta cair em você, ninguém pode trocar com você. Guarde segredo!</p></div>`;
+      if(st.pending)h+=`<div class="panel"><p style="font-size:20px">🎯 A roleta caiu em <b>${esc(st.pending.target)}</b>!</p><p>${st.jokers.includes(st.pending.target)?'🃏 É o Coringa! Não pode trocar.':`${esc(st.pending.me)} está decidindo se troca...`}</p></div>`;
+      else if(st.turn===me)h+='<div class="panel"><div class="fancy" style="font-size:36px;color:var(--gold)">É a sua vez!</div><p style="font-size:20px">Vá até a TV e gire a roleta. Segure com força! 💪</p></div>';
+      else if(st.turn)h+=`<div class="panel"><p style="font-size:20px">Agora é a vez de <b>${esc(st.turn)}</b> girar.</p></div>`;
+      if(st.last)h+=`<p class="muted">Última jogada: ${esc(st.last.me)} → ${esc(st.last.target)}: ${st.last.res==='swap'?'trocaram de presente 🔁':st.last.res==='keep'?'não quis trocar':'era o Coringa 🃏'}</p>`;
+      g.innerHTML=h};
+    render();
+    sub(d.id,m=>{if(m.k!=='s'||(st&&m.seq<=st.seq))return;const wasMine=st&&st.turn===me&&!st.pending,wasJ=st&&st.jokers.includes(me);st=m;if((st.turn===me&&!st.pending&&!wasMine)||(st.jokers.includes(me)&&!wasJ)){buzz([200,100,200]);jingle()}render()});
+  }
   function chocGuest(i){
     const me=d.n[i];let st=null,sent=-1,opened=-1,live=false;
     const render=()=>{
@@ -2727,10 +2746,11 @@ function ensureLad(){
     // quem dá i entrega para p[i]: a pessoa p[i] fica com o "presente de i"
     l.holds=Array(n.length);
     if(S.amigo)S.amigo.p.forEach((r,g)=>l.holds[r]=g);else n.forEach((_,i)=>l.holds[i]=i);
-    l.order=[...n.keys()];l.turn=0;l.log=[];l.pending=null;l.jokers=[];l.used=[];
+    l.order=[...n.keys()];l.turn=0;l.log=[];l.pending=null;l.jokers=[];l.used=[];l.jKey=null;l.id=Date.now().toString(36)+rnd(1e9).toString(36);l.seq=0;l.lastPub='';
   }
 }
-function giftLabel(g){return S.amigo?`presente de ${ladNames()[g]}`:`presente nº ${g+1}`}
+function origOf(g){return S.amigo?S.amigo.p[g]:g}
+function giftOf(i){const o=origOf(L().holds[i]);return o===i?'o próprio presente':`o presente que era de ${ladNames()[o]}`}
 let angle=0,spinning=false;
 function drawWheel(hi){
   const c=$('wheel'),x=c.getContext('2d'),n=ladNames(),W=c.width,r=W/2;
@@ -2759,10 +2779,9 @@ function drawWheel(hi){
 function idxAtPointer(){const n=ladNames().length,seg=2*Math.PI/n;let a=(-angle)%(2*Math.PI);if(a<0)a+=2*Math.PI;return Math.floor(a/seg)%n}
 let ac=null;
 function tick(){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1400;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.05);o.stop(ac.currentTime+.06)}catch(e){}}
-function spin(){
+function spin(power=.5){
   const n=ladNames(),l=L();
-  if(spinning)return;
-  if(l.pending){resolve(canJoker()?'joker':'swap');return}
+  if(spinning||l.pending)return;
   if(n.length<2){toast('Cadastre os nomes primeiro.');return}
   if(finished()){toast('Fim das rodadas! Recomece se quiserem jogar de novo.');return}
   dealJokers();
@@ -2773,34 +2792,46 @@ function spin(){
   const within=(0.15+Math.random()*0.7)*seg;
   // quero idxAtPointer()==target  =>  -angle ≡ target*seg+within
   let finalA=-(target*seg+within);const cur=angle%(2*Math.PI);
-  finalA=angle-cur+finalA-2*Math.PI*(6+rnd(3));
-  while(finalA>angle-2*Math.PI*5)finalA-=2*Math.PI;
-  const from=angle,dur=5200+rnd(1200),t0=performance.now();let last=idxAtPointer();
+  const turns=3+Math.round(power*11);
+  finalA=angle-cur+finalA-2*Math.PI*turns;
+  while(finalA>angle-2*Math.PI*(turns-1))finalA-=2*Math.PI;
+  const from=angle,dur=2800+power*7000+rnd(600),t0=performance.now();let last=idxAtPointer();
   spinning=true;$('spin').disabled=true;$('result').hidden=true;
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const step=t=>{const k=reduce?1:Math.min(1,(t-t0)/dur);const e=1-Math.pow(1-k,4);angle=from+(finalA-from)*e;
     const i=idxAtPointer();if(i!==last){last=i;tick()}
-    drawWheel();if(k<1)requestAnimationFrame(step);else{spinning=false;$('spin').disabled=false;angle=finalA%(2*Math.PI);l.pending={me,target};save();drawWheel(target);renderLad();if(canJoker()){tone([880,660,440,880,1175],.11,'square',.06);burst=90}else{fanfare();burst=60}}};
+    drawWheel();if(k<1)requestAnimationFrame(step);else{spinning=false;$('spin').disabled=false;angle=finalA%(2*Math.PI);l.pending={me,target};save();drawWheel(target);renderLad();if(canJoker())tone([880,660,440,880,1175],.11,'square',.06);else fanfare()}};
   requestAnimationFrame(step);
 }
 function finished(){const n=ladNames().length;return n>0&&L().turn>=n*L().rounds}
 function resolve(kind){
   const l=L(),p=l.pending,n=ladNames();if(!p)return;
+  l.last={me:n[p.me],target:n[p.target],res:kind};
   if(kind==='swap'){[l.holds[p.me],l.holds[p.target]]=[l.holds[p.target],l.holds[p.me]];
-    l.log.unshift(`${n[p.me]} trocou com ${n[p.target]} 🔁`)}
+    l.log.unshift(`${n[p.me]} trocou de presente com ${n[p.target]} 🔁`)}
+  else if(kind==='keep'){l.log.unshift(`Caiu em ${n[p.target]}, mas ${n[p.me]} preferiu ficar com o seu`)}
   else if(kind==='joker'){l.log.unshift(`🃏 ${n[p.target]} estava com o Coringa! ${n[p.me]} ficou com o próprio presente`)}
   l.pending=null;l.turn++;save();renderLad();
   if(finished())celebrate('Fim do amigo ladrão! 🎄','Agora sim: todo mundo pode abrir o presente!');
 }
-$('wheel').onclick=()=>{if(!L().pending)spin()};
-$('spin').onclick=()=>{if(!L().pending)spin()};
+let charge=null,chargeRaf=0;
+function startCharge(){if(spinning||L().pending||charge||finished()||ladNames().length<2)return;charge=performance.now();$('power').hidden=false;
+  const f=()=>{if(!charge)return;const pw=powerNow();$('power').firstChild.style.width=(pw*100)+'%';if(pw<1&&Math.random()<.3)tick();chargeRaf=requestAnimationFrame(f)};f()}
+function powerNow(){return Math.min(1,(performance.now()-charge)/2500)}
+function release(){if(!charge)return;const pw=powerNow();charge=null;cancelAnimationFrame(chargeRaf);setTimeout(()=>{$('power').hidden=true;$('power').firstChild.style.width='0'},600);spin(Math.max(.08,pw))}
+for(const el of [$('wheel'),$('spin')]){el.addEventListener('pointerdown',e=>{e.preventDefault();startCharge()});}
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
 $('skip').onclick=()=>{const l=L();if(spinning||!ladNames().length)return;if(l.pending){l.pending=null}l.log.unshift(`${ladNames()[l.order[l.turn%ladNames().length]]} passou a vez`);l.turn++;save();renderLad()};
 addEventListener('keydown',e=>{
   if(S.view!=='ladrao'||!$('ov').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
-  if(['Enter',' ','PageDown','ArrowRight','ArrowDown'].includes(e.key)){
-    document.activeElement?.blur?.();
-    e.preventDefault();spin()}
+  const p=L().pending;
+  if(p){if(canJoker()&&e.key==='Enter'){e.preventDefault();resolve('joker')}
+    else if(!canJoker()&&(e.key==='s'||e.key==='S')){resolve('swap')}
+    else if(!canJoker()&&(e.key==='n'||e.key==='N')){resolve('keep')}return}
+  if(e.key==='Enter'||e.key===' '){document.activeElement?.blur?.();e.preventDefault();if(!e.repeat)startCharge()}
+  if(['PageDown','ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();spin(.35+Math.random()*.5)}
 });
+addEventListener('keyup',e=>{if((e.key==='Enter'||e.key===' ')&&charge)release()});
 function canJoker(){const l=L(),p=l.pending;return !!(p&&l.jokers.includes(p.target))}
 function dealJokers(){const l=L(),n=ladNames().length;if(!n)return;const key=l.jMode==='j'?'j'+l.turn:'r'+Math.floor(l.turn/n);
   if(l.jKey===key)return;l.jKey=key;const prev=l.jokers;let pick;for(let t=0;t<5;t++){pick=shuffle([...Array(n).keys()]).slice(0,Math.min(n,l.nJokers));if(pick.join()!==prev.join())break}l.jokers=pick;save()}
@@ -2815,19 +2846,23 @@ function renderLad(){
   ensureLad();const n=ladNames(),l=L();
   $('roundTxt').textContent=n.length?(finished()?'Fim das rodadas':`Rodada ${Math.floor(l.turn/n.length)+1} de ${l.rounds} · jogada ${l.turn%n.length+1} de ${n.length}`):'Cadastre os nomes na aba Participantes.';
   $('turnName').textContent=n.length&&!finished()?n[l.order[l.turn%n.length]]:'—';
-  $('giftRows').innerHTML=n.map((x,i)=>`<tr><td>${esc(x)}</td><td>${esc(giftLabel(l.holds[i]))}</td></tr>`).join('');
+  $('giftRows').innerHTML=n.map((x,i)=>`<tr><td>${esc(x)}</td><td>${esc(giftOf(i))}</td></tr>`).join('');
   $('log').innerHTML=l.log.map(t=>`<li>${esc(t)}</li>`).join('');
   const r=$('result');
   if(l.pending){const p=l.pending;r.hidden=false;
     if(canJoker()){r.innerHTML=`<div class="jokercard">🃏</div><div class="fancy" style="font-size:40px;color:var(--gold)">Coringa!</div>
-      <p style="font-size:20px"><b>${esc(n[p.target])}</b> estava com o Coringa e está imune. <b>${esc(n[p.me])}</b> fica com o próprio presente.</p>
+      <p style="font-size:20px"><b>${esc(n[p.target])}</b> é o Coringa desta rodada! Ninguém pode trocar com ${esc(n[p.target])}. <b>${esc(n[p.me])}</b> continua com o presente que tem.</p>
       <button id="doJoker">Continuar (Enter)</button>`;$('doJoker').onclick=()=>resolve('joker')}
     else{r.innerHTML=`<div class="fancy" style="font-size:40px;color:var(--gold)">${esc(n[p.target])}!</div>
-      <div class="swapanim">🎁 ⇄ 🎁</div><p style="font-size:20px">Sem Coringa, troca na certa! ${esc(n[p.me])} pega o <b>${esc(giftLabel(l.holds[p.target]))}</b> e entrega o <b>${esc(giftLabel(l.holds[p.me]))}</b>.</p>
-      <button id="doSwap">Trocar presentes (Enter)</button>`;$('doSwap').onclick=()=>resolve('swap')}
+      <div class="swapanim">🎁 ⇄ 🎁</div><p style="font-size:20px">Não é o Coringa! <b>${esc(n[p.me])}</b>, quer trocar o seu presente com o de <b>${esc(n[p.target])}</b>?</p>
+      <div class="row"><button id="doSwap">Sim, trocar (S)</button><button class="ghost" id="doKeep">Não, fico com o meu (N)</button></div>`;$('doSwap').onclick=()=>resolve('swap');$('doKeep').onclick=()=>resolve('keep')}
   }else r.hidden=true;
-  $('spin').textContent=finished()?'Fim de jogo':'Girar a roleta';
+  $('spin').textContent=finished()?'Fim de jogo':'Segure para girar';
+  if(!finished())dealJokers();
   drawWheel(l.pending?.target);
+  if(l.id){const url=baseUrl()+'#'+encode({t:'l',id:l.id,n:n});try{$('ladQr').innerHTML=qrSvg(url)}catch(e){}}
+  if(S.revealed&&l.id){const st={k:'s',turn:finished()?null:n[l.order[l.turn%n.length]],fin:finished(),jokers:l.jokers.map(i=>n[i]),pending:l.pending?{me:n[l.pending.me],target:n[l.pending.target]}:null,last:l.last||null};
+    const js=JSON.stringify(st);if(js!==l.lastPub){l.lastPub=js;l.seq=(l.seq||0)+1;st.seq=l.seq;save();pub(l.id,st)}}
 }
 
 function renderAll(){
@@ -2860,13 +2895,14 @@ let burst=0;
  const v2='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4';
  const song=(v1+v2).trim().split(/\s+/).map(t=>[N[t[0]],parseFloat(t.slice(1))]);
  const BEAT=.32;let on=false,timer=null;const b=document.getElementById('music');
+ let bus=null;
  const bell=(f,t,d,vol)=>{const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();o.type='sine';o2.type='sine';o.frequency.value=f*2;o2.frequency.value=f*4.01;
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.3,d*1.3));
-   o.connect(g);o2.connect(g);g.connect(AC.destination);o.start(t);o2.start(t);o.stop(t+d*1.4+.3);o2.stop(t+d*1.4+.3)};
- const play=()=>{AC=AC||new AudioContext();let t=AC.currentTime+.05,beat=0;
+   o.connect(g);o2.connect(g);g.connect(bus);o.start(t);o2.start(t);o.stop(t+d*1.4+.3);o2.stop(t+d*1.4+.3)};
+ const play=()=>{AC=AC||new AudioContext();if(!bus){bus=AC.createGain();bus.connect(AC.destination)}let t=AC.currentTime+.05,beat=0;
    for(const[f,d]of song){if(f)bell(f,t,d*BEAT,.05);if(beat%2===0)bell([131,98][Math.floor(beat/2)%2],t,BEAT*2,.025);t+=d*BEAT;beat+=d}
    timer=setTimeout(()=>{if(on)play()},(t-AC.currentTime)*1000+600)};
- b.onclick=()=>{try{on=!on;b.setAttribute('aria-pressed',on);b.textContent=on?'🔇 Parar música':'🎵 Música';if(on){AC=AC||new AudioContext();AC.resume();play()}else{clearTimeout(timer);AC&&AC.suspend().then(()=>AC.resume())}}catch(e){}};}
+ b.onclick=()=>{try{on=!on;b.setAttribute('aria-pressed',on);b.textContent=on?'🔇 Parar música':'🎵 Música';clearTimeout(timer);if(bus){bus.disconnect();bus=null}if(on){AC=AC||new AudioContext();AC.resume();play()}}catch(e){}};}
 }
 </script>
 </body>
