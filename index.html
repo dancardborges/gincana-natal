@@ -66,7 +66,7 @@ nav button[aria-current=true]{background:var(--red);border-color:var(--red);colo
 #decor{position:fixed;left:0;right:0;bottom:0;height:150px;display:flex;align-items:flex-end;overflow:hidden;pointer-events:none;z-index:0;opacity:.95;white-space:nowrap}
 #decor svg{flex:none;display:block}
 body{padding-bottom:140px}
-#power{height:16px;border-radius:9px;background:var(--bg2);border:2px solid var(--gold);margin-top:12px;overflow:hidden}#power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f4c152,#d7263d)}
+#power,.pw{height:16px;border-radius:9px;background:var(--bg2);border:2px solid var(--gold);margin-top:12px;overflow:hidden}#power i,.pw i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f4c152,#d7263d)}
 #ladQr svg{width:150px;height:150px}
 #plates{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0}
 #plates .r{display:flex;gap:8px;justify-content:center}
@@ -77,6 +77,10 @@ body{padding-bottom:140px}
 .word{font-family:"Berkshire Swash",serif;font-size:clamp(40px,6vw,72px);color:var(--gold);line-height:1.05;overflow-wrap:anywhere}
 .timer{font-size:clamp(46px,7vw,84px);font-weight:900;line-height:1}
 .timer.low{color:var(--red)}
+.bb{display:grid;grid-template-columns:28px repeat(15,minmax(0,1fr));gap:3px;margin-bottom:3px;align-items:center}
+.bb span{font-size:12px;text-align:center;border-radius:6px;padding:3px 0;background:var(--bg2);color:var(--mute)}
+.bb span.on{background:var(--gold);color:#3b1d00;font-weight:900}
+.bb b{color:var(--gold);font-size:16px}
 #music{position:fixed;right:14px;bottom:14px;z-index:40;background:var(--bg2);border-color:var(--gold)}
 main,header,.guest{position:relative;z-index:1}
 #guest~#music{bottom:14px}
@@ -113,6 +117,7 @@ main,header,.guest{position:relative;z-index:1}
     <button data-v="amigo">Amigo secreto</button>
     <button data-v="prato">Pratinhos</button>
     <button data-v="quem">Quem sou eu?</button>
+    <button data-v="bingo">Bingo</button>
     <button data-v="ladrao" id="tabLad">✨ Surpresa</button>
   </nav>
 </header>
@@ -219,6 +224,38 @@ main,header,.guest{position:relative;z-index:1}
       <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Suas palavras (opcional)</summary>
         <p class="muted small">Escreva categoria: palavra, uma por linha. Ex.: Pessoa: Vó Lúcia · Lugar: Sítio do tio · Ambiente: Cozinha da vó</p>
         <textarea id="qMine" rows="4"></textarea></details>
+    </div>
+  </div>
+</section>
+
+<section id="v-bingo" class="view">
+  <div class="two">
+    <div class="panel" style="text-align:center">
+      <h2>Bolas do bingo</h2>
+      <div id="ball" class="big" style="font-size:clamp(60px,9vw,110px)">—</div>
+      <p class="muted" id="ballInfo"></p>
+      <div class="row" style="justify-content:center"><button id="drawBall" class="red" style="font-size:22px;padding:16px 28px">Sortear bola</button><button class="ghost" id="undoBall">Desfazer</button></div>
+      <div id="board" style="margin-top:14px"></div>
+    </div>
+    <div>
+      <div class="panel" style="text-align:center">
+        <h2>Roleta dos prêmios</h2>
+        <p class="small muted">Quem fez BINGO segura o botão (ou o Enter) e solta: o número que sair é o prêmio.</p>
+        <div class="wheelwrap" style="max-width:min(460px,60vh)"><div class="pointer"></div><canvas id="bwheel" width="800" height="800" style="touch-action:none"></canvas></div>
+        <div class="row" style="justify-content:center;margin-top:22px"><button id="bspin" class="red" style="font-size:20px;padding:14px 24px;touch-action:none">Segure para girar</button></div>
+        <div id="bpower" class="pw" hidden><i></i></div>
+        <div id="bres" class="result" style="margin-top:14px" hidden></div>
+      </div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="panel"><h2 style="font-size:28px">Prêmios que ainda restam</h2><div class="grid" id="stock" style="grid-template-columns:repeat(auto-fill,minmax(92px,1fr))"></div></div>
+    <div class="panel"><h2 style="font-size:28px">Ajustes do bingo</h2>
+      <div class="row"><label for="balls">Bolas</label><select id="balls" style="width:120px"><option value="75">1 a 75 (BINGO)</option><option value="90">1 a 90</option></select></div>
+      <p style="margin-bottom:4px"><b>Grupos de presentes</b> <span class="muted small">Quantos números tem cada grupo, separados por vírgula. Ex.: 13,13,12,13,12 = 63 presentes. Cada grupo vai do 1 até o seu número.</span></p>
+      <input id="groups">
+      <div class="row" style="margin-top:10px"><button class="ghost" id="resetBingo">Recomeçar o bingo</button></div>
+      <h2 style="font-size:24px;margin-top:14px">Prêmios sorteados</h2><ol class="log" id="blog"></ol>
     </div>
   </div>
 </section>
@@ -2968,9 +3005,53 @@ function qDraw(){const Q=S.quem,cat=Q.cats[rnd(Q.cats.length)];let pool=qPool(ca
  const word=pool[rnd(pool.length)];Q.used.push(word);Q.cur={cat,word,left:Q.secs,started:false,done:false};save();
  const el=$('qs');el.innerHTML='<div class="fancy" id="qSlot" style="font-size:52px;color:var(--gold)">🎲</div>';const cats=Q.cats;let i=0,delay=70;
  const step=()=>{$('qSlot').textContent=cats[i++%cats.length];tick();delay*=1.15;if(delay<400)setTimeout(step,delay);else{fanfare();renderQuem()}};step()}
+
+/* ---------- bingo ---------- */
+function bingoInit(){S.bingo=Object.assign({balls:75,called:[],groups:'13,13,12,13,12',given:{},log:[],pending:null},S.bingo||{});const B=S.bingo;
+ $('balls').value=B.balls;$('groups').value=B.groups;
+ $('balls').onchange=()=>{B.balls=+$('balls').value;save();renderBingo()};
+ $('groups').onchange=()=>{B.groups=$('groups').value;save();renderBingo()};
+ $('drawBall').onclick=()=>{const left=[...Array(B.balls).keys()].map(i=>i+1).filter(n=>!B.called.includes(n));if(!left.length){toast('Todas as bolas já saíram!');return}
+   const n=left[rnd(left.length)];$('drawBall').disabled=true;let k=0;const step=()=>{$('ball').textContent=ballName(left[rnd(left.length)]);tick();if(++k<14)setTimeout(step,60+k*12);else{B.called.push(n);save();$('drawBall').disabled=false;renderBingo();tone([784,1047],.12,'sine',.08)}};step()};
+ $('undoBall').onclick=()=>{B.called.pop();save();renderBingo()};
+ $('resetBingo').onclick=()=>confirmBox('Recomeçar o bingo? As bolas e os prêmios sorteados serão zerados.',()=>{B.called=[];B.given={};B.log=[];B.pending=null;save();renderBingo()});
+ if(!bingoInit.done){bingoInit.done=1;
+ for(const el of [$('bwheel'),$('bspin')])el.addEventListener('pointerdown',e=>{e.preventDefault();bStart()});
+ addEventListener('pointerup',bRelease);addEventListener('pointercancel',bRelease);
+ addEventListener('keydown',e=>{if(S.view!=='bingo'||!$('ov').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;if(e.key==='Enter'){e.preventDefault();if(!e.repeat)bStart()}});
+ addEventListener('keyup',e=>{if(e.key==='Enter'&&bCharge)bRelease()});}
+ renderBingo()}
+function ballName(n){if(S.bingo.balls!==75)return String(n);return 'BINGO'[Math.floor((n-1)/15)]+' '+n}
+function stockOf(){const B=S.bingo,g=B.groups.split(/[,;\s]+/).map(x=>parseInt(x)).filter(x=>x>0),tot={};g.forEach(m=>{for(let i=1;i<=m;i++)tot[i]=(tot[i]||0)+1});
+ return Object.keys(tot).map(Number).sort((a,b)=>a-b).map(n=>({n,total:tot[n],left:tot[n]-(B.given[n]||0)}))}
+let bAngle=0,bSpinning=false,bCharge=null,bRaf=0;
+function drawBWheel(hi){const c=$('bwheel'),x=c.getContext('2d'),W=c.width,r=W/2,av=stockOf().filter(s=>s.left>0);x.clearRect(0,0,W,W);
+ if(!av.length){x.fillStyle='#124a37';x.beginPath();x.arc(r,r,r,0,7);x.fill();x.fillStyle='#fdf6e9';x.font='900 48px Nunito';x.textAlign='center';x.fillText('Acabaram!',r,r);return}
+ const seg=2*Math.PI/av.length;av.forEach((s,i)=>{const a0=bAngle+i*seg-Math.PI/2;x.beginPath();x.moveTo(r,r);x.arc(r,r,r-2,a0,a0+seg);x.closePath();
+  let col=COLORS[i%COLORS.length];if(av.length%COLORS.length===1&&i===av.length-1)col=COLORS[2];x.fillStyle=col;x.fill();if(i===hi){x.fillStyle='#ffffff66';x.fill()}x.strokeStyle='#f4c152';x.lineWidth=3;x.stroke();
+  x.save();x.translate(r,r);x.rotate(a0+seg/2);x.textAlign='right';x.textBaseline='middle';x.fillStyle=['#f4c152','#fdf6e9'].includes(col)?'#3b1d00':'#fff';x.font=`900 ${Math.max(26,Math.min(70,600/av.length))}px Nunito`;x.fillText(/^[69]$|^[69]{2}$/.test(String(s.n))?s.n+'.':s.n,r-30,0);x.restore()});
+ x.beginPath();x.arc(r,r,r*.1,0,7);x.fillStyle='#f4c152';x.fill();x.font=`${r*.1}px serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('🎁',r,r+4);return av}
+function bStart(){if(bSpinning||bCharge||S.bingo.pending||!stockOf().some(s=>s.left>0))return;bCharge=performance.now();$('bpower').hidden=false;
+ const f=()=>{if(!bCharge)return;const pw=Math.min(1,(performance.now()-bCharge)/2500);$('bpower').firstChild.style.width=pw*100+'%';if(pw<1&&Math.random()<.3)tick();bRaf=requestAnimationFrame(f)};f()}
+function bRelease(){if(!bCharge)return;const pw=Math.max(.08,Math.min(1,(performance.now()-bCharge)/2500));bCharge=null;cancelAnimationFrame(bRaf);setTimeout(()=>{$('bpower').hidden=true;$('bpower').firstChild.style.width='0'},600);bSpin(pw)}
+function bSpin(power){const av=stockOf().filter(s=>s.left>0);if(!av.length)return;
+ // sorteio proporcional ao que resta de cada número
+ const bag=av.flatMap((s,i)=>Array(s.left).fill(i)),ti=bag[rnd(bag.length)],seg=2*Math.PI/av.length,within=(.15+Math.random()*.7)*seg,turns=3+Math.round(power*11);
+ const cur=bAngle%(2*Math.PI);let fin=bAngle-cur-(ti*seg+within)-2*Math.PI*turns;while(fin>bAngle-2*Math.PI*(turns-1))fin-=2*Math.PI;
+ const from=bAngle,dur=2800+power*7000,t0=performance.now();let last=-1;bSpinning=true;$('bres').hidden=true;
+ const idx=()=>{let a=(-bAngle)%(2*Math.PI);if(a<0)a+=2*Math.PI;return Math.floor(a/seg)%av.length};
+ const step=t=>{const k=Math.min(1,(t-t0)/dur);bAngle=from+(fin-from)*(1-Math.pow(1-k,4));const i=idx();if(i!==last){last=i;tick()}drawBWheel();
+  if(k<1)requestAnimationFrame(step);else{bSpinning=false;bAngle=fin%(2*Math.PI);const n=av[ti].n,B=S.bingo;B.given[n]=(B.given[n]||0)+1;B.log.unshift(n);save();fanfare();renderBingo(ti);
+   const r=$('bres');r.hidden=false;r.innerHTML=`<div class="fancy" style="font-size:30px">Prêmio número</div><div class="big">${n}</div><p style="font-size:18px">Vá até a mesa e pegue um presente com o número <b>${n}</b>! 🎁</p>`}};
+ requestAnimationFrame(step)}
+function renderBingo(hi){const B=S.bingo;const last=B.called[B.called.length-1];$('ball').textContent=last?ballName(last):'—';$('ballInfo').textContent=`${B.called.length} de ${B.balls} bolas sorteadas`;
+ const rows=B.balls===75?[...'BINGO'].map((L,i)=>[L,[...Array(15).keys()].map(k=>i*15+k+1)]):[...Array(6).keys()].map(i=>['',[...Array(15).keys()].map(k=>i*15+k+1)]);
+ $('board').innerHTML=rows.map(([L,ns])=>`<div class="bb"><b>${L}</b>${ns.map(n=>`<span class="${B.called.includes(n)?'on':''}">${n}</span>`).join('')}</div>`).join('');
+ const st=stockOf();$('stock').innerHTML=st.map(s=>`<div class="chip" style="flex-direction:column;gap:0;${s.left?'':'opacity:.35'}"><span style="font-size:24px;color:var(--gold)">${s.n}</span><span class="small muted">${s.left} de ${s.total}</span></div>`).join('');
+ $('blog').innerHTML=B.log.map(n=>`<li>Prêmio nº ${n}</li>`).join('');drawBWheel(hi)}
 function renderAll(){
   $('nameCount').textContent=S.names.length?`${S.names.length} pessoas`:'';
-  drawBlock('choc','qrChoc','chocInfo');drawBlock('amigo','qrAmigo','amigoInfo');renderChoc();renderLad();pratoInit();
+  drawBlock('choc','qrChoc','chocInfo');drawBlock('amigo','qrAmigo','amigoInfo');renderChoc();renderLad();pratoInit();bingoInit();
 }
 
 /* diálogos */
