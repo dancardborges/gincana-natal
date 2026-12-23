@@ -286,12 +286,12 @@ main,header,.guest{position:relative;z-index:1}
     </div>
   </div>
   <div class="two">
-    <div class="panel"><h2 style="font-size:28px">Prêmios que ainda restam</h2><div class="grid" id="stock" style="grid-template-columns:repeat(auto-fill,minmax(92px,1fr))"></div></div>
+    <div class="panel"><h2 style="font-size:28px" id="stockH">Números que ainda podem sair</h2><div class="grid" id="stock" style="grid-template-columns:repeat(auto-fill,minmax(92px,1fr))"></div></div>
     <div class="panel"><h2 style="font-size:28px">Ajustes do bingo</h2>
       <div class="row"><label for="balls">Bolas</label><select id="balls" style="width:120px"><option value="75">1 a 75 (BINGO)</option><option value="90">1 a 90</option></select></div>
-      <p style="margin-bottom:4px"><b>Grupos de presentes</b> <span class="muted small">Quantos números tem cada grupo, separados por vírgula. Ex.: 13,13,12,13,12 = 63 presentes. Cada grupo vai do 1 até o seu número.</span></p>
-      <input id="groups">
-      <div class="row" style="margin-top:10px"><button class="ghost" id="resetBingo">Recomeçar o bingo</button></div>
+      <div class="row" style="margin-top:10px"><label for="bFrom">Números da roleta: de</label><input id="bFrom" type="number" min="0" style="width:80px"><label for="bTo">até</label><input id="bTo" type="number" min="1" style="width:80px"></div>
+      <p class="muted small">Cada número que sai não volta mais na roleta. Quando todos saírem, comece uma nova rodada com o próximo grupo de brindes.</p>
+      <div class="row" style="margin-top:10px"><button class="ghost" id="newRound3">Começar nova rodada (outro dia)</button><button class="ghost" id="resetBingo">Recomeçar o bingo</button></div>
       <h2 style="font-size:24px;margin-top:14px">Prêmios sorteados</h2><ol class="log" id="blog"></ol>
     </div>
   </div>
@@ -3090,23 +3090,24 @@ function qDraw(){const Q=S.quem,cat=Q.cats[rnd(Q.cats.length)];let pool=qPool(ca
  const step=()=>{$('qSlot').textContent=cats[i++%cats.length];tick();delay*=1.15;if(delay<400)setTimeout(step,delay);else{fanfare();renderQuem()}};step()}
 
 /* ---------- bingo ---------- */
-function bingoInit(){S.bingo=Object.assign({balls:75,called:[],groups:'13,13,12,13,12',given:{},log:[],pending:null},S.bingo||{});const B=S.bingo;
- $('balls').value=B.balls;$('groups').value=B.groups;
+function bingoInit(){S.bingo=Object.assign({balls:75,called:[],from:1,to:13,drawn:[],round:1,log:[]},S.bingo||{});const B=S.bingo;if(!B.drawn)B.drawn=[];if(B.from==null){B.from=1;B.to=13}if(!B.round)B.round=1;B.log=(B.log||[]).filter(x=>typeof x==='object');
+ $('balls').value=B.balls;$('bFrom').value=B.from;$('bTo').value=B.to;
+ $('newRound3').onclick=newRound;
  $('balls').onchange=()=>{B.balls=+$('balls').value;save();renderBingo()};
- $('groups').onchange=()=>{B.groups=$('groups').value;save();renderBingo()};
+ $('bFrom').onchange=$('bTo').onchange=()=>{B.from=Math.max(0,+$('bFrom').value||0);B.to=Math.max(B.from+1,+$('bTo').value||13);$('bTo').value=B.to;save();renderBingo()};
  $('drawBall').onclick=()=>{const left=[...Array(B.balls).keys()].map(i=>i+1).filter(n=>!B.called.includes(n));if(!left.length){toast('Todas as bolas já saíram!');return}
    const n=left[rnd(left.length)];$('drawBall').disabled=true;let k=0;const step=()=>{$('ball').textContent=ballName(left[rnd(left.length)]);tick();if(++k<14)setTimeout(step,60+k*12);else{B.called.push(n);save();$('drawBall').disabled=false;renderBingo();tone([784,1047],.12,'sine',.08)}};step()};
  $('undoBall').onclick=()=>{B.called.pop();save();renderBingo()};
- $('resetBingo').onclick=()=>confirmBox('Recomeçar o bingo? As bolas e os prêmios sorteados serão zerados.',()=>{B.called=[];B.given={};B.log=[];B.pending=null;save();renderBingo()});
+ $('resetBingo').onclick=()=>confirmBox('Recomeçar o bingo? As bolas e os prêmios sorteados serão zerados.',()=>{B.called=[];B.drawn=[];B.round=1;B.log=[];save();renderBingo()});
  if(!bingoInit.done){bingoInit.done=1;
  for(const el of [$('bwheel'),$('bspin')])el.addEventListener('pointerdown',e=>{e.preventDefault();bStart()});
  addEventListener('pointerup',bRelease);addEventListener('pointercancel',bRelease);
  addEventListener('keydown',e=>{if(S.view!=='bingo'||!$('ov').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;if(e.key==='Enter'){e.preventDefault();if(!e.repeat)bStart()}});
  addEventListener('keyup',e=>{if(e.key==='Enter'&&bCharge)bRelease()});}
  renderBingo()}
+function newRound(){const B=S.bingo;confirmBox(`Começar a rodada ${B.round+1}? Todos os números voltam para a roleta (use no dia seguinte ou com o próximo grupo de brindes).`,()=>{B.round++;B.drawn=[];save();$('bres').hidden=true;renderBingo();toast(`Rodada ${B.round} começou! Todos os números voltaram para a roleta.`)})}
 function ballName(n){if(S.bingo.balls!==75)return String(n);return 'BINGO'[Math.floor((n-1)/15)]+' '+n}
-function stockOf(){const B=S.bingo,g=B.groups.split(/[,;\s]+/).map(x=>parseInt(x)).filter(x=>x>0),tot={};g.forEach(m=>{for(let i=1;i<=m;i++)tot[i]=(tot[i]||0)+1});
- return Object.keys(tot).map(Number).sort((a,b)=>a-b).map(n=>({n,total:tot[n],left:tot[n]-(B.given[n]||0)}))}
+function stockOf(){const B=S.bingo,o=[];for(let n=B.from;n<=B.to;n++)o.push({n,total:1,left:B.drawn.includes(n)?0:1});return o}
 let bAngle=0,bSpinning=false,bCharge=null,bRaf=0;
 function drawBWheel(hi){const c=$('bwheel'),x=c.getContext('2d'),W=c.width,r=W/2,av=stockOf().filter(s=>s.left>0);x.clearRect(0,0,W,W);
  if(!av.length){x.fillStyle='#124a37';x.beginPath();x.arc(r,r,r,0,7);x.fill();x.fillStyle='#fdf6e9';x.font='900 48px Nunito';x.textAlign='center';x.fillText('Acabaram!',r,r);return}
@@ -3124,14 +3125,16 @@ function bSpin(power){const av=stockOf().filter(s=>s.left>0);if(!av.length)retur
  const from=bAngle,dur=2800+power*7000,t0=performance.now();let last=-1;bSpinning=true;$('bres').hidden=true;
  const idx=()=>{let a=(-bAngle)%(2*Math.PI);if(a<0)a+=2*Math.PI;return Math.floor(a/seg)%av.length};
  const step=t=>{const k=Math.min(1,(t-t0)/dur);bAngle=from+(fin-from)*(1-Math.pow(1-k,4));const i=idx();if(i!==last){last=i;tick()}drawBWheel();
-  if(k<1)requestAnimationFrame(step);else{bSpinning=false;bAngle=fin%(2*Math.PI);const n=av[ti].n,B=S.bingo;B.given[n]=(B.given[n]||0)+1;B.log.unshift(n);save();fanfare();renderBingo(ti);
-   const r=$('bres');r.hidden=false;r.innerHTML=`<div class="fancy" style="font-size:30px">Prêmio número</div><div class="big">${n}</div><p style="font-size:18px">Vá até a mesa e pegue um presente com o número <b>${n}</b>! 🎁</p>`}};
+  if(k<1)requestAnimationFrame(step);else{bSpinning=false;bAngle=fin%(2*Math.PI);const n=av[ti].n,B=S.bingo;B.drawn.push(n);B.log.unshift({r:B.round,n});save();fanfare();renderBingo(ti);
+   const r=$('bres');r.hidden=false;r.innerHTML=`<div class="fancy" style="font-size:30px">Prêmio número</div><div class="big">${n}</div><p style="font-size:18px">Vá até a mesa e pegue o brinde com o número <b>${n}</b>!</p>${stockOf().some(s=>s.left)?'':'<p><b>Todos os números desta rodada já saíram.</b></p><button id="newRound">Nova rodada (próximo grupo de brindes)</button>'}`;const nr=$('newRound');nr&&(nr.onclick=newRound)}};
  requestAnimationFrame(step)}
 function renderBingo(hi){const B=S.bingo;const last=B.called[B.called.length-1];$('ball').textContent=last?ballName(last):'—';$('ballInfo').textContent=`${B.called.length} de ${B.balls} bolas sorteadas`;
  const rows=B.balls===75?[...'BINGO'].map((L,i)=>[L,[...Array(15).keys()].map(k=>i*15+k+1)]):[...Array(6).keys()].map(i=>['',[...Array(15).keys()].map(k=>i*15+k+1)]);
  $('board').innerHTML=rows.map(([L,ns])=>`<div class="bb"><b>${L}</b>${ns.map(n=>`<span class="${B.called.includes(n)?'on':''}">${n}</span>`).join('')}</div>`).join('');
- const st=stockOf();$('stock').innerHTML=st.map(s=>`<div class="chip" style="flex-direction:column;gap:0;${s.left?'':'opacity:.35'}"><span style="font-size:24px;color:var(--gold)">${s.n}</span><span class="small muted">${s.left} de ${s.total}</span></div>`).join('');
- $('blog').innerHTML=B.log.map(n=>`<li>Prêmio nº ${n}</li>`).join('');drawBWheel(hi)}
+ const st=stockOf(),left=st.filter(s=>s.left).length;$('stockH').textContent=`Rodada ${B.round}: ${st.length-left} ${st.length-left===1?'brinde já saiu':'brindes já saíram'}, ${left} números ainda podem sair`;
+ $('stock').innerHTML=st.map(s=>`<div class="chip" style="justify-content:center;${s.left?'':'opacity:.3;text-decoration:line-through'}"><span style="font-size:24px;color:var(--gold)">${s.n}</span></div>`).join('')+(left?'':'<button id="newRound2" style="grid-column:1/-1">Nova rodada (próximo grupo de brindes)</button>');
+ const n2=$('newRound2');n2&&(n2.onclick=newRound);
+ $('blog').innerHTML=B.log.map(x=>`<li>Rodada ${x.r}: brinde nº ${x.n}</li>`).join('');drawBWheel(hi)}
 
 /* ---------- telas de "como funciona" ---------- */
 const IC={
@@ -3182,7 +3185,7 @@ function HOW(){const n=S.names.length,v=S.valor,pot=(n*v).toLocaleString('pt-BR'
   ['ball','Jogue o bingo','As bolas são sorteadas e cada um marca a sua cartela.'],
   ['trophy','Fez BINGO?','Grite bem alto e confira a cartela com a organização.'],
   ['wheel','Gire a roleta','Segure o botão ou o Enter e solte para girar a roleta dos brindes.'],
-  ['gift','Pegue o seu brinde','O número que sair é o seu brinde: pegue na mesa um presente com esse número.']],fact:'Ninguém sabe o que tem em cada número. Além do bingo, é preciso ter sorte!'},
+  ['gift','Pegue o seu brinde','O número que sair é o seu brinde: pegue na mesa um presente com esse número.']],fact:'Ninguém sabe o que tem em cada número, e cada número só sai uma vez. Além do bingo, é preciso ter sorte!'},
  quem:{t:'Quem sou eu?',sub:'Só a turma sabe a resposta.',steps:[
   ['back','Fique de costas','Quem vai adivinhar vira de costas para a TV.'],
   ['dice','Sorteio','Sai a categoria: Pessoa, Lugar ou Ambiente. É a única dica!'],
