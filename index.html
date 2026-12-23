@@ -96,6 +96,22 @@ body{padding-bottom:140px}
 .giftbox .lid{position:absolute;top:20px;left:2px;right:2px;height:26px;background:#b81d31;border-radius:6px;background-image:linear-gradient(90deg,transparent 42%,#f4c152 42% 58%,transparent 58%);z-index:2;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
 .giftbox:not(.open){animation:shake .9s ease-in-out}
 .giftbox.open .lid{transform:translateY(-46px) rotate(-24deg)}
+.howrow{display:flex;justify-content:flex-end;margin:4px 0 -4px}
+.how{border-color:var(--gold);color:var(--gold)}
+#howov{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at top,#145a42,#0a2e22 70%);display:flex;flex-direction:column;padding:clamp(16px,4vw,48px);overflow:auto}
+#howov[hidden]{display:none}
+#howov h1{font-size:clamp(40px,6vw,72px);text-align:center}
+#howov .sub{text-align:center;color:var(--mute);font-size:clamp(17px,1.8vw,22px);margin:6px 0 24px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;position:relative;max-width:1400px;margin:0 auto;width:100%}
+.step{background:var(--bg2);border:2px solid var(--line);border-radius:22px;padding:20px 18px;text-align:center;opacity:.18;transform:translateY(14px);transition:opacity .5s,transform .5s,border-color .5s}
+.step.on{opacity:1;transform:none}
+.step.cur{border-color:var(--gold);box-shadow:0 0 0 4px #f4c15233}
+.step .n{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:20px}
+.step svg{display:block;width:84px;height:84px;margin:12px auto}
+.step h3{margin:0 0 6px;font-size:clamp(19px,1.8vw,24px);color:var(--gold)}
+.step p{margin:0;font-size:clamp(15px,1.4vw,18px)}
+.hownav{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+.howfact{max-width:900px;margin:22px auto 0;text-align:center;font-size:clamp(18px,2vw,26px);border-top:2px solid var(--line);padding-top:16px}
 #music{position:fixed;right:14px;bottom:14px;z-index:40;background:var(--bg2);border-color:var(--gold)}
 main,header,.guest{position:relative;z-index:1}
 #guest~#music{bottom:14px}
@@ -162,6 +178,7 @@ main,header,.guest{position:relative;z-index:1}
 </section>
 
 <section id="v-choc" class="view">
+  <div class="howrow"><button class="ghost how" data-how="choc">Como funciona</button></div>
   <div class="two">
     <div class="panel">
       <h2>1. Sorteio do chocolate</h2>
@@ -180,7 +197,7 @@ main,header,.guest{position:relative;z-index:1}
   <div class="panel">
     <h2>2. A corrente do chocolate</h2>
     <div id="chain" style="text-align:center;margin:8px 0 18px"></div>
-    <p class="muted small" style="text-align:center">Quem foi tirado deixa os R$ 20 no pote, pega um chocolate da mesa, sai da brincadeira e passa a ser a vez dele.</p>
+    <p class="muted small" style="text-align:center">Quem foi tirado sai da disputa pelo dinheiro, leva uma barra de chocolate e um presente, e passa a ser a vez dele.</p>
     <details><summary class="muted small" style="cursor:pointer">Corrigir manualmente</summary>
     <p class="muted small">Toque no nome para tirar ou voltar alguém. Quem você tirar vira a próxima vez.</p>
     <div class="grid" id="players"></div>
@@ -189,6 +206,7 @@ main,header,.guest{position:relative;z-index:1}
 </section>
 
 <section id="v-amigo" class="view">
+  <div class="howrow"><button class="ghost how" data-how="amigo">Como funciona</button></div>
   <div class="two">
     <div class="panel">
       <h2>Amigo secreto</h2>
@@ -206,6 +224,7 @@ main,header,.guest{position:relative;z-index:1}
 </section>
 
 <section id="v-prato" class="view">
+  <div class="howrow"><button class="ghost how" data-how="prato">Como funciona</button></div>
   <div class="stage">
     <div class="panel" style="text-align:center;padding:14px">
       <div id="ptree"></div>
@@ -224,6 +243,7 @@ main,header,.guest{position:relative;z-index:1}
 </section>
 
 <section id="v-quem" class="view">
+  <div class="howrow"><button class="ghost how" data-how="quem">Como funciona</button></div>
   <div class="stage">
     <div id="qs" class="result" style="text-align:center;min-height:320px"></div>
     <div class="panel">
@@ -245,6 +265,7 @@ main,header,.guest{position:relative;z-index:1}
 </section>
 
 <section id="v-bingo" class="view">
+  <div class="howrow"><button class="ghost how" data-how="bingo">Como funciona</button></div>
   <div class="two">
     <div class="panel" style="text-align:center">
       <h2>Bolas do bingo</h2>
@@ -277,6 +298,7 @@ main,header,.guest{position:relative;z-index:1}
 </section>
 
 <section id="v-ladrao" class="view">
+  <div class="howrow"><button class="ghost how" data-how="ladrao">Como funciona</button></div>
   <div class="stage">
     <div>
       <div class="wheelwrap"><div class="pointer"></div><canvas id="wheel" width="900" height="900" aria-label="Roleta. Segure o clique ou o Enter e solte para girar." style="touch-action:none"></canvas></div>
@@ -313,6 +335,7 @@ main,header,.guest{position:relative;z-index:1}
 <!-- ======= TELA DO CONVIDADO ======= -->
 <div id="guest" class="guest" hidden></div>
 
+<div id="howov" hidden></div>
 <div class="overlay" id="ov" hidden><div class="box" id="ovBox"></div></div>
 
 <script>//---------------------------------------------------------------------
@@ -2707,7 +2730,7 @@ function guest(d){
         if(sent===st.seq){g.innerHTML=head+`<div class="panel"><p style="font-size:22px">✅ Pronto! Agora olhe para a TV.</p></div>`;return}
         const target=chainTarget(d.n,d.p,st.out,me);
         g.innerHTML=head+`<div class="panel" style="padding:14px"><div class="fancy" style="font-size:40px;color:var(--gold)">É a sua vez!</div>
-          ${st.out.includes(me)?'<p>Você foi tirado(a) 🍫 Deixe os R$ 20 e pegue um chocolate da mesa. Mas antes, é sua vez de tirar!</p>':''}</div>
+          ${st.out.includes(me)?'<p>Você foi tirado(a)! Você leva uma barra de chocolate e um presente. Mas antes, é sua vez de tirar!</p>':''}</div>
           <div class="reveal" id="card" role="button" tabindex="0">Toque para ver quem você tirou 🎁</div>
           <p id="tip" class="muted">Vá lá na frente. Fale da pessoa: qualidades, gostos, jeito de ser... e deixe todo mundo adivinhar!</p>
           <button id="done" style="font-size:20px;width:100%" hidden>Pronto, já falei! Passar a vez</button>`;
@@ -2856,7 +2879,7 @@ function showDrawn(){const d=S.choc,t=S.chocTurn;if(!d)return;let target=chainTa
 function eliminate(x){S.out.push(x);S.chocTurn=x;sync();renderChoc();boing();
   const alive=chocNames().filter(y=>!S.out.includes(y));
   if(alive.length===1){S.chocTurn=null;save();setTimeout(()=>celebrate(`🏆 ${esc(alive[0])}`,`leva o pote de ${$('pot').textContent} e os chocolates!`),1300)}
-  else $('ovBox').insertAdjacentHTML('beforeend',`<p style="font-size:20px">sai da brincadeira 🍫 e agora é a vez de <b>${esc(x)}</b>!</p><button data-close>Continuar</button>`),$('ovBox').querySelector('[data-close]').onclick=()=>$('ov').hidden=true}
+  else $('ovBox').insertAdjacentHTML('beforeend',`<p style="font-size:20px">sai da disputa, leva chocolate e presente, e agora é a vez de <b>${esc(x)}</b>!</p><button data-close>Continuar</button>`),$('ovBox').querySelector('[data-close]').onclick=()=>$('ov').hidden=true}
 
 /* amigo ladrão */
 const COLORS=['#d7263d','#0f6b4c','#f4c152','#fdf6e9','#9c1b2c','#1d8a62'];
@@ -3109,6 +3132,72 @@ function renderBingo(hi){const B=S.bingo;const last=B.called[B.called.length-1];
  $('board').innerHTML=rows.map(([L,ns])=>`<div class="bb"><b>${L}</b>${ns.map(n=>`<span class="${B.called.includes(n)?'on':''}">${n}</span>`).join('')}</div>`).join('');
  const st=stockOf();$('stock').innerHTML=st.map(s=>`<div class="chip" style="flex-direction:column;gap:0;${s.left?'':'opacity:.35'}"><span style="font-size:24px;color:var(--gold)">${s.n}</span><span class="small muted">${s.left} de ${s.total}</span></div>`).join('');
  $('blog').innerHTML=B.log.map(n=>`<li>Prêmio nº ${n}</li>`).join('');drawBWheel(hi)}
+
+/* ---------- telas de "como funciona" ---------- */
+const IC={
+ qr:'<rect x="8" y="8" width="26" height="26" rx="3"/><rect x="50" y="8" width="26" height="26" rx="3"/><rect x="8" y="50" width="26" height="26" rx="3"/><rect x="16" y="16" width="10" height="10" fill="currentColor"/><rect x="58" y="16" width="10" height="10" fill="currentColor"/><rect x="16" y="58" width="10" height="10" fill="currentColor"/><path d="M50 50h10v10H50zM66 62h10v14H62M50 70v6"/>',
+ dice:'<rect x="12" y="12" width="60" height="60" rx="12"/><circle cx="28" cy="28" r="5" fill="currentColor"/><circle cx="56" cy="56" r="5" fill="currentColor"/><circle cx="42" cy="42" r="5" fill="currentColor"/><circle cx="56" cy="28" r="5" fill="currentColor"/><circle cx="28" cy="56" r="5" fill="currentColor"/>',
+ phone:'<rect x="24" y="6" width="36" height="72" rx="7"/><path d="M36 14h12"/><circle cx="42" cy="68" r="3" fill="currentColor"/><path d="M32 34h20M32 42h14"/>',
+ talk:'<path d="M10 16h50a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H32l-14 12V54h-8a6 6 0 0 1-6-6V22a6 6 0 0 1 6-6z"/><path d="M20 30h30M20 40h20"/>',
+ gift:'<rect x="12" y="34" width="60" height="40" rx="4"/><rect x="8" y="24" width="68" height="12" rx="3"/><path d="M42 24v50M42 24c-8-16-24-12-18-2 3 4 18 2 18 2zM42 24c8-16 24-12 18-2-3 4-18 2-18 2z"/>',
+ choc:'<rect x="16" y="10" width="52" height="64" rx="5"/><path d="M16 31h52M16 52h52M33 10v64M51 10v64"/>',
+ trophy:'<path d="M26 10h32v20a16 16 0 0 1-32 0zM26 16H12c0 14 8 18 14 18M58 16h14c0 14-8 18-14 18M42 46v14M28 74h28M32 60h20v14H32z"/>',
+ tree:'<path d="M42 6 16 44h12L12 66h60L56 44h12z"/><path d="M38 66h8v12h-8z"/>',
+ plate:'<circle cx="42" cy="42" r="32"/><circle cx="42" cy="42" r="20"/>',
+ wheel:'<circle cx="42" cy="44" r="32"/><path d="M42 12v64M10 44h64M19 21l46 46M65 21 19 67"/><path d="M34 4h16l-8 12z" fill="currentColor"/>',
+ swap:'<path d="M14 30h50l-12-12M70 54H20l12 12"/>',
+ card:'<rect x="18" y="8" width="48" height="68" rx="6"/><path d="M42 26l6 12 12 2-9 8 2 12-11-6-11 6 2-12-9-8 12-2z"/>',
+ eye:'<path d="M6 42s14-24 36-24 36 24 36 24-14 24-36 24S6 42 6 42z"/><circle cx="42" cy="42" r="10"/>',
+ back:'<circle cx="42" cy="22" r="12"/><path d="M20 76c0-22 10-34 22-34s22 12 22 34"/><path d="M8 40h12M64 40h12"/>',
+ ball:'<circle cx="42" cy="42" r="32"/><circle cx="42" cy="42" r="15"/>',
+ clock:'<circle cx="42" cy="46" r="30"/><path d="M42 30v18l12 8M34 8h16"/>',
+ hand:'<path d="M30 74V36a6 6 0 0 1 12 0v18-28a6 6 0 0 1 12 0v28-22a6 6 0 0 1 12 0v32c0 14-8 20-20 20H44c-8 0-12-4-16-10L16 50a6 6 0 0 1 10-6l4 6"/>'};
+function icon(k){return `<svg viewBox="0 0 84 84" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold)" aria-hidden="true">${IC[k]||''}</svg>`}
+function HOW(){const n=S.names.length,v=S.valor,pot=(n*v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});return{
+ choc:{t:'Jogo do chocolate',sub:`Cada um traz R$ ${v} e uma barra de chocolate. Quem fica por último leva o dinheiro.`,steps:[
+  ['qr','Escaneie o QR Code','Aponte a câmera para a tela e toque no seu nome. Seu celular guarda quem você tirou.'],
+  ['dice','Quem começa?','A TV sorteia a primeira pessoa da corrente.'],
+  ['talk','Fale de quem você tirou','Na sua vez, o celular mostra o nome. Conte as qualidades e o jeito da pessoa, sem dizer quem é.'],
+  ['choc','A pessoa é revelada','Quem foi tirado sai da disputa pelo dinheiro, mas leva uma barra de chocolate e um presente. Agora é a vez dela.'],
+  ['trophy','O último leva o dinheiro','A corrente segue até sobrar uma pessoa: ela ganha o prêmio em dinheiro.']],fact:`Prêmio em dinheiro: ${pot} (${n} × R$ ${v}). Quem sai antes leva chocolate e presente.`},
+ prato:{t:'Árvore de pratinhos',sub:'Cada pratinho esconde um desafio e um brinde.',steps:[
+  ['dice','Sorteio da ordem','A TV sorteia a fila de quem vai pegar o pratinho.'],
+  ['plate','Escolha um pratinho','Na sua vez, tire um pratinho da árvore da parede.'],
+  ['tree','Toque no número','Toque no mesmo número na árvore da TV: o seu desafio aparece.'],
+  ['talk','Cumpra o desafio','Cantar, agradecer, contar o momento marcante do ano, dizer seu desejo para o ano que vem...'],
+  ['gift','Ganhe o brinde','Cumpriu? Pegue o brinde com o mesmo número do pratinho.']]},
+ amigo:{t:'Amigo secreto',sub:'Os presentes já estão embrulhados na árvore.',steps:[
+  ['qr','Escaneie o QR Code','Aponte a câmera e toque no seu nome.'],
+  ['eye','Veja em segredo','O celular mostra quem você tirou. Não conte para ninguém!'],
+  ['tree','Escolha na árvore','Vá até a árvore e escolha um presente para essa pessoa.'],
+  ['gift','Entregue o presente','Entregue e faça uma homenagem a quem você tirou.'],
+  ['hand','Não abra ainda!','Guarde o presente fechado. Logo vocês vão entender por quê...']]},
+ ladrao:{t:'Amigo ladrão',sub:'Agora os presentes podem mudar de dono!',steps:[
+  ['qr','Acompanhe pelo celular','Escaneie o QR Code da roleta e toque no seu nome.'],
+  ['wheel','Gire a roleta','Na sua vez, segure o botão ou o Enter: quanto mais tempo, mais forte ela gira.'],
+  ['swap','Trocar ou não?','Caiu em alguém? Você decide, no celular ou na TV, se troca o seu presente com o dessa pessoa.'],
+  ['card','O Coringa','Em cada rodada, uma pessoa recebe o Coringa no celular. Se a roleta cair nela, não tem troca.'],
+  ['gift','Hora de abrir','Quando todos tiverem girado, cada um abre o presente que ficou com ele.']]},
+ bingo:{t:'Bingo',sub:'Quem faz bingo ganha um brinde surpresa.',steps:[
+  ['ball','Jogue o bingo','As bolas são sorteadas e cada um marca a sua cartela.'],
+  ['trophy','Fez BINGO?','Grite bem alto e confira a cartela com a organização.'],
+  ['wheel','Gire a roleta','Segure o botão ou o Enter e solte para girar a roleta dos brindes.'],
+  ['gift','Pegue o seu brinde','O número que sair é o seu brinde: pegue na mesa um presente com esse número.']],fact:'Ninguém sabe o que tem em cada número. Além do bingo, é preciso ter sorte!'},
+ quem:{t:'Quem sou eu?',sub:'Só a turma sabe a resposta.',steps:[
+  ['back','Fique de costas','Quem vai adivinhar vira de costas para a TV.'],
+  ['dice','Sorteio','Sai a categoria: Pessoa, Lugar ou Ambiente. É a única dica!'],
+  ['hand','Mímica e dicas','A turma faz mímica e dá dicas, sem falar a palavra.'],
+  ['clock','Contra o tempo','Acertou antes do tempo acabar? Ganha o presente!']]}}}
+let howStep=0,howKey=null;
+function openHow(k){howKey=k;howStep=0;const h=HOW()[k],el=$('howov');el.hidden=false;
+ el.innerHTML=`<h1>${esc(h.t)}</h1><p class="sub">${esc(h.sub)}</p><div class="steps">${h.steps.map((s,i)=>`<div class="step" data-i="${i}"><span class="n">${i+1}</span>${icon(s[0])}<h3>${esc(s[1])}</h3><p>${esc(s[2])}</p></div>`).join('')}</div>
+  ${h.fact?`<p class="howfact">${esc(h.fact)}</p>`:''}<div class="hownav"><button class="ghost" id="hPrev">Voltar</button><button id="hNext">Próximo passo</button><button class="ghost" id="hAll">Mostrar tudo</button><button class="red" id="hClose">Começar a brincadeira</button></div>`;
+ $('hPrev').onclick=()=>howGo(-1);$('hNext').onclick=()=>howGo(1);$('hAll').onclick=()=>{howStep=h.steps.length;howPaint()};$('hClose').onclick=()=>el.hidden=true;
+ el.querySelectorAll('.step').forEach(s=>s.onclick=()=>{howStep=+s.dataset.i+1;howPaint()});howGo(1)}
+function howGo(d){const h=HOW()[howKey];howStep=Math.max(1,Math.min(h.steps.length,howStep+d));howPaint();tick()}
+function howPaint(){$('howov').querySelectorAll('.step').forEach((s,i)=>{s.classList.toggle('on',i<howStep);s.classList.toggle('cur',i===howStep-1)})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-how]');if(b)openHow(b.dataset.how)});
+addEventListener('keydown',e=>{if($('howov').hidden)return;if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();e.stopImmediatePropagation();howGo(1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();e.stopImmediatePropagation();howGo(-1)}else if(e.key==='Escape')$('howov').hidden=true},true);
 function renderAll(){
   $('nameCount').textContent=S.names.length?`${S.names.length} pessoas`:'';
   drawBlock('choc','qrChoc','chocInfo');drawBlock('amigo','qrAmigo','amigoInfo');renderChoc();renderLad();pratoInit();bingoInit();
