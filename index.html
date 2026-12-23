@@ -2677,16 +2677,20 @@ function guest(d){
     c.onclick=open;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')open()};
   };
   function ladGuest(i){
-    const me=d.n[i];let st=null;
+    const me=d.n[i];let st=null,decided=-1;
     const render=()=>{let h=`<h1>${title}</h1><p>Você é <b>${esc(me)}</b></p>`;
       if(!st){g.innerHTML=h+'<div class="panel"><p style="font-size:20px">⏳ Conectando à brincadeira...</p><p class="muted">Deixe esta tela aberta.</p></div>';return}
       if(st.fin){g.innerHTML=h+'<div class="panel"><div class="fancy" style="font-size:40px;color:var(--gold)">Fim! 🎄</div><p style="font-size:20px">Agora pode abrir o seu presente! 🎁</p></div>';return}
       if(st.jokers.includes(me))h+=`<div class="panel" style="border-color:var(--gold)"><div class="jokercard">🃏</div><div class="fancy" style="font-size:34px;color:var(--gold)">Você é o Coringa desta rodada!</div><p>Se a roleta cair em você, ninguém pode trocar com você. Guarde segredo!</p></div>`;
-      if(st.pending)h+=`<div class="panel"><p style="font-size:20px">🎯 A roleta caiu em <b>${esc(st.pending.target)}</b>!</p><p>${st.jokers.includes(st.pending.target)?'🃏 É o Coringa! Não pode trocar.':`${esc(st.pending.me)} está decidindo se troca...`}</p></div>`;
+      if(st.pending){const jk=st.jokers.includes(st.pending.target);
+        if(st.pending.me===me&&!jk)h+=decided===st.seq?'<div class="panel"><p style="font-size:20px">✅ Resposta enviada! Olhe para a TV.</p></div>':`<div class="panel"><p style="font-size:20px">🎯 A roleta caiu em <b>${esc(st.pending.target)}</b>!</p><p style="font-size:19px">Quer trocar o seu presente com o de ${esc(st.pending.target)}?</p><div class="row" style="justify-content:center"><button id="dY" style="font-size:20px">Sim, trocar 🔁</button><button class="ghost" id="dN" style="font-size:20px">Não, fico com o meu</button></div></div>`;
+        else h+=`<div class="panel"><p style="font-size:20px">🎯 A roleta caiu em <b>${esc(st.pending.target)}</b>!</p><p>${jk?'🃏 É o Coringa! Não pode trocar.':`${esc(st.pending.me)} está decidindo se troca...`}</p></div>`}
       else if(st.turn===me)h+='<div class="panel"><div class="fancy" style="font-size:36px;color:var(--gold)">É a sua vez!</div><p style="font-size:20px">Vá até a TV e gire a roleta. Segure com força! 💪</p></div>';
       else if(st.turn)h+=`<div class="panel"><p style="font-size:20px">Agora é a vez de <b>${esc(st.turn)}</b> girar.</p></div>`;
       if(st.last)h+=`<p class="muted">Última jogada: ${esc(st.last.me)} → ${esc(st.last.target)}: ${st.last.res==='swap'?'trocaram de presente 🔁':st.last.res==='keep'?'não quis trocar':'era o Coringa 🃏'}</p>`;
-      g.innerHTML=h};
+      g.innerHTML=h;
+      const dec=v=>{decided=st.seq;pub(d.id,{k:'dec',from:me,seq:st.seq,swap:v});render()};
+      $('dY')&&($('dY').onclick=()=>dec(true));$('dN')&&($('dN').onclick=()=>dec(false))};
     render();
     sub(d.id,m=>{if(m.k!=='s'||(st&&m.seq<=st.seq))return;const wasMine=st&&st.turn===me&&!st.pending,wasJ=st&&st.jokers.includes(me);st=m;if((st.turn===me&&!st.pending&&!wasMine)||(st.jokers.includes(me)&&!wasJ)){buzz([200,100,200]);jingle()}render()});
   }
@@ -2869,7 +2873,7 @@ function ensureLad(){
 }
 function origOf(g){return S.amigo?S.amigo.p[g]:g}
 function giftOf(i){const o=origOf(L().holds[i]);return o===i?'o próprio presente':`o presente que era de ${ladNames()[o]}`}
-let angle=0,spinning=false;
+let angle=0,spinning=false,ladSub=null,ladSubId=null;
 function drawWheel(hi){
   const c=$('wheel'),x=c.getContext('2d'),n=ladNames(),W=c.width,r=W/2;
   x.clearRect(0,0,W,W);
@@ -2979,6 +2983,7 @@ function renderLad(){
   if(!finished())dealJokers();
   drawWheel(l.pending?.target);
   if(l.id){const url=baseUrl()+'#'+encode({t:'l',id:l.id,n:n});try{$('ladQr').innerHTML=qrSvg(url)}catch(e){}}
+  if(S.revealed&&l.id&&ladSubId!==l.id){ladSubId=l.id;ladSub&&ladSub.close();ladSub=sub(l.id,m=>{const L2=L(),nn=ladNames();if(m.k==='dec'&&L2.pending&&nn[L2.pending.me]===m.from&&m.seq===L2.seq&&!canJoker())resolve(m.swap?'swap':'keep')})}
   if(S.revealed&&l.id){const st={k:'s',turn:finished()?null:n[l.order[l.turn%n.length]],fin:finished(),jokers:l.jokers.map(i=>n[i]),pending:l.pending?{me:n[l.pending.me],target:n[l.pending.target]}:null,last:l.last||null};
     const js=JSON.stringify(st);if(js!==l.lastPub){l.lastPub=js;l.seq=(l.seq||0)+1;st.seq=l.seq;save();pub(l.id,st)}}
 }
