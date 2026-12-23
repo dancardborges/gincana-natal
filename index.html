@@ -81,6 +81,21 @@ body{padding-bottom:140px}
 .bb span{font-size:12px;text-align:center;border-radius:6px;padding:3px 0;background:var(--bg2);color:var(--mute)}
 .bb span.on{background:var(--gold);color:#3b1d00;font-weight:900}
 .bb b{color:var(--gold);font-size:16px}
+.treebox{position:relative;padding:34px 10px 46px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.treebg{position:absolute;inset:6px 0 0;width:100%;height:100%;z-index:0}
+.treebox .r{display:flex;gap:10px;justify-content:center;position:relative;z-index:1}
+.treestar{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:46px;z-index:2;filter:drop-shadow(0 0 10px #f4c152)}
+.treebox .plate{transition:transform .2s}
+.treebox .plate:not(.used):hover{transform:scale(1.12) rotate(-6deg)}
+.plate.spinp{animation:spinp .7s ease-in forwards}
+@keyframes spinp{to{transform:rotateY(720deg) scale(1.6);opacity:0}}
+.tw{animation:tw 2.8s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.35}50%{opacity:1}}
+.giftbox{position:relative;width:120px;height:120px;margin:10px auto}
+.giftbox .boxb{position:absolute;bottom:0;left:10px;right:10px;height:78px;background:#d7263d;border-radius:6px;background-image:linear-gradient(90deg,transparent 42%,#f4c152 42% 58%,transparent 58%)}
+.giftbox .lid{position:absolute;top:20px;left:2px;right:2px;height:26px;background:#b81d31;border-radius:6px;background-image:linear-gradient(90deg,transparent 42%,#f4c152 42% 58%,transparent 58%);z-index:2;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.giftbox:not(.open){animation:shake .9s ease-in-out}
+.giftbox.open .lid{transform:translateY(-46px) rotate(-24deg)}
 #music{position:fixed;right:14px;bottom:14px;z-index:40;background:var(--bg2);border-color:var(--gold)}
 main,header,.guest{position:relative;z-index:1}
 #guest~#music{bottom:14px}
@@ -114,11 +129,11 @@ main,header,.guest{position:relative;z-index:1}
   <nav id="tabs">
     <button data-v="nomes">Participantes</button>
     <button data-v="choc">Jogo do chocolate</button>
-    <button data-v="amigo">Amigo secreto</button>
     <button data-v="prato">Pratinhos</button>
-    <button data-v="quem">Quem sou eu?</button>
-    <button data-v="bingo">Bingo</button>
+    <button data-v="amigo">Amigo secreto</button>
     <button data-v="ladrao" id="tabLad">✨ Surpresa</button>
+    <button data-v="bingo">Bingo</button>
+    <button data-v="quem">Quem sou eu?</button>
   </nav>
 </header>
 <main class="wrap">
@@ -192,12 +207,13 @@ main,header,.guest{position:relative;z-index:1}
 
 <section id="v-prato" class="view">
   <div class="stage">
-    <div class="panel" style="text-align:center">
-      <h2>Árvore de pratinhos</h2>
-      <p class="muted small">Quem pegar o pratinho da parede toca no mesmo número aqui.</p>
-      <div id="plates"></div>
+    <div class="panel" style="text-align:center;padding:14px">
+      <div id="ptree"></div>
     </div>
-    <div id="chal" class="result" style="text-align:center"></div>
+    <div>
+      <div id="porder" class="panel"></div>
+      <div id="chal" class="result" style="text-align:center"></div>
+    </div>
   </div>
   <details class="panel"><summary style="cursor:pointer;font-weight:900">Ajustes dos pratinhos</summary>
     <div class="row" style="margin-top:10px"><label for="nPlates">Quantos pratinhos</label><input id="nPlates" type="number" min="3" max="36" style="width:90px"></div>
@@ -2704,7 +2720,7 @@ function guest(d){
   }
   if(mine!==null&&d.n[+mine]!==undefined){show(+mine);return}
   g.innerHTML=`<h1>${title}</h1><h2 style="margin-top:16px;font-family:Nunito;font-weight:900;font-size:24px">Quem é você?</h2>
-    <p class="muted small">Toque no seu nome. Este celular só pode revelar um sorteio.</p>
+    <p class="muted small">${d.t==='l'?'Toque no seu nome para acompanhar a brincadeira.':'Toque no seu nome. Este celular só pode revelar um sorteio.'}</p>
     <div class="grid">${d.n.map((n,i)=>`<button class="ghost" data-i="${i}">${esc(n)}</button>`).join('')}</div>`;
   g.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.i;
@@ -2969,30 +2985,53 @@ function renderLad(){
 
 
 /* ---------- pratinhos: desafios ---------- */
-const DARES=['Cante um trecho de uma música de Natal','Faça um agradecimento a Deus por algo deste ano','Diga o que o Natal significa para você','Conte como foi o seu ano em 3 palavras','Conte o que mais marcou o seu ano','Faça um elogio sincero para alguém da sala','Diga um desejo para o ano que vem','Conte uma lembrança de Natal da sua infância','Agradeça a alguém da família por algo especial','Faça uma oração curta pela família','Diga uma qualidade de quem está à sua direita e à sua esquerda','Conte o momento mais engraçado do seu ano','Faça uma promessa para o ano que vem','Dê um abraço em alguém e diga por quê','Diga uma frase ou versículo que te inspira','Faça um brinde especial para todos','Conte uma piada','Cante "Parabéns pra você" para Jesus com todo mundo','Imite alguém da família e deixe adivinharem quem é','Conte algo que você aprendeu este ano','Diga qual foi o melhor presente que você já ganhou','Dance 15 segundos de uma música escolhida pela turma','Diga por quem você é grato este ano e por quê','Escolha alguém e conte uma história engraçada com essa pessoa'];
+const DARES=['Conte o momento mais marcante do seu ano','Diga o que você deseja para o ano que vem','Faça um agradecimento a Deus por algo deste ano','Cante um trecho de uma música de Natal','Diga o que o Natal significa para você','Conte uma conquista sua deste ano que te deixou orgulhoso','Diga um desejo para a nossa família no próximo ano','Conte como foi o seu ano em 3 palavras e explique','Agradeça a alguém da sala por algo especial deste ano','Conte uma lembrança de Natal da sua infância','Diga uma meta ou sonho que você quer realizar no ano que vem','Faça uma oração ou um brinde pela família'];
 function pratoInit(){
- S.prato=Object.assign({n:15,used:[],dares:DARES.join('\n'),done:[],cur:null},S.prato||{});const P=S.prato;
- if(typeof P.dares!=='string')P.dares=DARES.join('\n');
+ S.prato=Object.assign({n:12,used:[],dares:DARES.join('\n'),done:[],cur:null,order:[],turn:0,log:[]},S.prato||{});const P=S.prato;
+ if(typeof P.dares!=='string')P.dares=DARES.join('\n');if(P.dares.includes('Escolha alguém e conte uma história engraçada'))P.dares=DARES.join('\n');if(P.n===15&&!P.used.length)P.n=12;if(!P.order)P.order=[];if(!P.log)P.log=[];
  $('nPlates').value=P.n;$('dares').value=P.dares;
- $('nPlates').onchange=()=>{P.n=Math.max(3,Math.min(36,+$('nPlates').value||15));save();renderPlates()};
+ $('nPlates').onchange=()=>{P.n=Math.max(3,Math.min(24,+$('nPlates').value||12));save();renderPlates()};
  $('dares').onchange=()=>{P.dares=$('dares').value;save()};
  $('resetDares').onclick=()=>{P.dares=DARES.join('\n');$('dares').value=P.dares;save()};
- $('resetPlates').onclick=()=>confirmBox('Recolocar todos os pratinhos na árvore?',()=>{P.used=[];P.done=[];P.cur=null;save();renderPlates();renderChal()});
- $('plates').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.classList.contains('used'))return;pick(+b.dataset.p)};
- renderPlates();renderChal();quemInit();
+ $('resetPlates').onclick=()=>confirmBox('Recolocar todos os pratinhos na árvore e sortear a ordem de novo?',()=>{P.used=[];P.done=[];P.cur=null;P.order=[];P.turn=0;P.log=[];save();renderPlates();renderChal();renderOrder()});
+ $('ptree').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.classList.contains('used'))return;
+   if(!P.order.length){toast('Primeiro sorteie a ordem de quem vai pegar os pratinhos.');return}
+   if(P.cur&&P.cur.stage==='dare'){toast('Termine o desafio atual primeiro.');return}pick(+b.dataset.p,b)};
+ renderPlates();renderChal();renderOrder();quemInit();
 }
-function renderPlates(){const P=S.prato,rows=[];let k=1,r=1;while(k<=P.n){const row=[];for(let i=0;i<r&&k<=P.n;i++)row.push(k++);rows.push(row);r++}
- $('plates').innerHTML='<div class="r"><span class="plate star">⭐</span></div>'+rows.map(row=>`<div class="r">${row.map(i=>`<button class="plate${P.used.includes(i)?' used':''}" data-p="${i}" aria-label="Pratinho ${i}">${i}</button>`).join('')}</div>`).join('')+'<div class="trunk"></div>'}
-function pick(num){const P=S.prato,all=P.dares.split('\n').map(x=>x.trim()).filter(Boolean);if(!all.length){toast('A lista de desafios está vazia.');return}
+function treeRows(n){if(n===12)return[1,2,4,5];const rows=[];let r=1,left=n;while(left>0){rows.push(Math.min(r,left));left-=r;r++}
+ if(rows.length>1&&rows[rows.length-1]<rows[rows.length-2]-1){const x=rows.pop();rows[rows.length-1]+=x}return rows}
+function renderPlates(){const P=S.prato,rows=treeRows(P.n);let k=1;
+ const lights=[...Array(26)].map((_,i)=>{const y=12+i*3.2,x=50+Math.sin(i*1.9)*(y*.42);return `<circle cx="${x}" cy="${y}" r="1.3" fill="${['#f4c152','#d7263d','#fdf6e9','#5ec8ff'][i%4]}" class="tw" style="animation-delay:${(i%7)*.4}s"/>`}).join('');
+ $('ptree').innerHTML=`<div class="treebox"><svg class="treebg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,4 4,94 96,94" fill="#1d7a4b"/><polygon points="50,4 14,74 86,74" fill="#239058" opacity=".55"/><rect x="44" y="94" width="12" height="6" fill="#6b3b1f"/>${lights}</svg>
+  <div class="treestar">⭐</div>${rows.map(r=>`<div class="r">${[...Array(r)].map(()=>{const i=k++;return `<button class="plate${P.used.includes(i)?' used':''}" data-p="${i}" aria-label="Pratinho ${i}">${P.used.includes(i)?'🎁':i}</button>`}).join('')}</div>`).join('')}</div>`}
+function renderOrder(){const P=S.prato,el=$('porder');
+ if(!P.order.length){el.innerHTML=`<h2 style="font-size:28px">Quem pega primeiro?</h2><div class="big fancy" id="oslot" style="font-size:44px">🎲</div><button id="sortO" class="red" style="font-size:20px;margin-top:10px">Sortear a ordem</button>`;$('sortO').onclick=sortOrder;return}
+ const cur=P.order[P.turn];
+ el.innerHTML=`<p class="muted" style="margin:0">${cur?'Agora é a vez de':'Todos já pegaram seu pratinho!'}</p><div class="fancy" style="font-size:44px;color:var(--gold)">${cur?esc(cur):'🎄 Fim!'}</div>
+  ${cur?`<p style="margin:4px 0 8px">Vá até a árvore da parede, escolha um pratinho e toque no mesmo número aqui.</p>`:''}
+  <div class="row" style="gap:6px">${P.order.map((n,i)=>`<span class="chip small" style="padding:4px 10px;${i===P.turn?'background:var(--red);border-color:var(--red);color:#fff':i<P.turn?'opacity:.4':''}">${i+1}. ${esc(n)}</span>`).join('')}</div>
+  ${cur?'<div class="row" style="margin-top:8px"><button class="ghost small" id="skipO" style="min-height:36px;padding:4px 12px">Pular a vez</button></div>':''}`;
+ $('skipO')&&($('skipO').onclick=()=>{P.turn++;save();renderOrder()})}
+function sortOrder(){const P=S.prato,names=S.names.slice(),final=shuffle(names);let k=0,delay=50;$('sortO').disabled=true;
+ const step=()=>{$('oslot').textContent=names[rnd(names.length)];tick();delay*=1.13;if(delay<380)setTimeout(step,delay);else{P.order=final;P.turn=0;save();fanfare();renderOrder()}};step()}
+function pick(num,btn){const P=S.prato,all=P.dares.split('\n').map(x=>x.trim()).filter(Boolean);if(!all.length){toast('A lista de desafios está vazia.');return}
  let pool=all.filter(d=>!P.done.includes(d));if(!pool.length){P.done=[];pool=all}
- const dare=pool[rnd(pool.length)];P.done.push(dare);P.used.push(num);P.cur={num,dare};save();renderPlates();
- const ch=$('chal');ch.innerHTML='<p class="muted">Pratinho '+num+'</p><div class="word" id="slotT">🎁</div>';let i=0,delay=60;
- const step=()=>{$('slotT').textContent=all[rnd(all.length)];tick();delay*=1.15;if(delay<380)setTimeout(step,delay);else{jingle();renderChal()}};step()}
+ const dare=pool[rnd(pool.length)],who=P.order[P.turn]||'';P.done.push(dare);P.used.push(num);P.cur={num,dare,who,stage:'dare'};save();
+ btn.classList.add('spinp');tone([523,659,784],.09,'sine',.07);
+ setTimeout(()=>{renderPlates();const ch=$('chal');ch.innerHTML=`<p class="muted">${esc(who)} pegou o pratinho ${num}</p><div class="word" id="slotT" style="font-size:34px">🍽️</div>`;let delay=60;
+  const step=()=>{$('slotT').textContent=all[rnd(all.length)];tick();delay*=1.15;if(delay<380)setTimeout(step,delay);else{jingle();renderChal()}};step()},700)}
 function renderChal(){const c=S.prato.cur,ch=$('chal');
- if(!c){ch.innerHTML='<div class="fancy" style="font-size:40px;color:var(--gold)">Pegue um pratinho!</div><p style="font-size:19px">Tire um pratinho da parede e toque no número dele aqui para descobrir o seu desafio.</p>';return}
- ch.innerHTML=`<p class="muted" style="margin:0">Pratinho ${c.num}</p><div class="fancy" style="font-size:30px">Seu desafio:</div><div class="word" style="font-size:clamp(32px,4.5vw,56px)">${esc(c.dare)}</div>
-  <div class="row" style="justify-content:center;margin-top:16px"><button id="dareOk">👏 Desafio cumprido!</button></div>`;
- $('dareOk').onclick=()=>{fanfare();S.prato.cur=null;save();renderChal()}}
+ if(!c){ch.innerHTML=`<div class="fancy" style="font-size:36px;color:var(--gold)">Escolha um pratinho!</div><p>Cada pratinho tem um desafio escondido. Quem cumprir o desafio ganha o brinde com o mesmo número do pratinho! 🎁</p>`;return}
+ if(c.stage==='dare'){ch.innerHTML=`<p class="muted" style="margin:0">${esc(c.who)} · pratinho ${c.num}</p><div class="fancy" style="font-size:28px">Seu desafio:</div><div class="word" style="font-size:clamp(30px,4vw,50px)">${esc(c.dare)}</div>
+  <div class="row" style="justify-content:center;margin-top:16px"><button id="dareOk">✅ Cumpriu o desafio!</button><button class="ghost" id="dareNo">❌ Não cumpriu</button></div>`;
+  $('dareOk').onclick=()=>endDare(true);$('dareNo').onclick=()=>endDare(false);return}
+ if(c.stage==='won'){ch.innerHTML=`<div class="giftbox" id="gb"><div class="lid"></div><div class="boxb"></div></div><div id="gtxt" style="opacity:0;transition:opacity .5s"><div class="fancy" style="font-size:30px">${esc(c.who)}, seu brinde é o</div><div class="big">nº ${c.num}</div><p style="font-size:19px">Pegue na mesa o brinde com o número <b>${c.num}</b>! 🎉</p></div><button id="nextP" style="margin-top:8px">Próximo</button>`;
+  setTimeout(()=>{$('gb')&&$('gb').classList.add('open');setTimeout(()=>{const g=$('gtxt');g&&(g.style.opacity=1)},500)},900)}
+ else ch.innerHTML=`<div class="fancy" style="font-size:40px">😅 Ah, que pena!</div><p style="font-size:19px">${esc(c.who)} não cumpriu o desafio e ficou sem o brinde nº ${c.num}.</p><button id="nextP">Próximo</button>`;
+ $('nextP').onclick=()=>{S.prato.cur=null;save();renderChal()}}
+function endDare(ok){const P=S.prato,c=P.cur;c.stage=ok?'won':'lost';P.log.push({who:c.who,num:c.num,ok});if(P.order.length)P.turn++;save();renderOrder();
+ if(ok){tone([392,392,392,392,392,392],.08,'square',.03);setTimeout(fanfare,900)}else boing();renderChal()}
 
 /* ---------- quem sou eu ---------- */
 const QW={Pessoa:['Papai Noel','Mamãe Noel','Grinch','Chaves','Seu Madruga','Silvio Santos','Xuxa','Faustão','Pelé','Neymar','Anitta','Roberto Carlos','Ivete Sangalo','Mickey','Bob Esponja','Mônica','Homem-Aranha','Batman','Harry Potter','Shrek','Super Mario','Michael Jackson','Galvão Bueno','Ana Maria Braga','Mulher-Maravilha','Cinderela','Saci-Pererê','Os três reis magos','Anjo Gabriel','Noé','Moisés','Davi e Golias'],
@@ -3089,19 +3128,31 @@ let burst=0;
  const C=[['#d7263d','#f4c152'],['#f4c152','#d7263d'],['#fdf6e9','#1d8a62'],['#1d8a62','#fdf6e9'],['#9c1b2c','#fdf6e9'],['#2b6cb0','#f4c152']];
  let h='';for(let i=0;i<14;i++){h+=i%4===0?tree(90+(i%3)*25,-6):'';const g=C[i%C.length];h+=gift(34+(i*7)%26,g[0],g[1],-4);h+=gift(26+(i*5)%18,C[(i+2)%6][0],C[(i+2)%6][1],-8)}
  document.getElementById('decor').innerHTML=h;}
-/* música de Natal (Jingle Bells, domínio público) */
-{const N={C:262,D:294,E:330,F:349,G:392,A:440,c:523,R:0};
- const v1='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 ';
- const v2='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4';
- const song=(v1+v2).trim().split(/\s+/).map(t=>[N[t[0]],parseFloat(t.slice(1))]);
- const BEAT=.32;let on=false,timer=null;const b=document.getElementById('music');
- let bus=null;
- const bell=(f,t,d,vol)=>{const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();o.type='sine';o2.type='sine';o.frequency.value=f*2;o2.frequency.value=f*4.01;
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.3,d*1.3));
-   o.connect(g);o2.connect(g);g.connect(bus);o.start(t);o2.start(t);o.stop(t+d*1.4+.3);o2.stop(t+d*1.4+.3)};
- const play=()=>{AC=AC||new AudioContext();if(!bus){bus=AC.createGain();bus.connect(AC.destination)}let t=AC.currentTime+.05,beat=0;
-   for(const[f,d]of song){if(f)bell(f,t,d*BEAT,.05);if(beat%2===0)bell([131,98][Math.floor(beat/2)%2],t,BEAT*2,.025);t+=d*BEAT;beat+=d}
-   timer=setTimeout(()=>{if(on)play()},(t-AC.currentTime)*1000+600)};
+/* música de Natal: 3 canções de domínio público, com sininhos, baixo e acordes */
+{const SONGS=[
+ {name:'Jingle Bells',beat:.25,jingle:2,meter:4,chords:'C C C C F C D G C C C C F C G C',
+  mel:'E4:1 E4:1 E4:2 | E4:1 E4:1 E4:2 | E4:1 G4:1 C4:1.5 D4:.5 | E4:4 | F4:1 F4:1 F4:1.5 F4:.5 | F4:1 E4:1 E4:1 E4:.5 E4:.5 | E4:1 D4:1 D4:1 E4:1 | D4:2 G4:2 | E4:1 E4:1 E4:2 | E4:1 E4:1 E4:2 | E4:1 G4:1 C4:1.5 D4:.5 | E4:4 | F4:1 F4:1 F4:1.5 F4:.5 | F4:1 E4:1 E4:1 E4:.5 E4:.5 | G4:1 G4:1 F4:1 D4:1 | C4:4'},
+ {name:'We Wish You a Merry Christmas',beat:.34,jingle:1,meter:3,chords:'G G C A D E C D G',
+  mel:'D4:1 | G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 | E4:1 E4:1 E4:1 | A4:1 A4:.5 B4:.5 A4:.5 G4:.5 | F#4:1 D4:1 D4:1 | B4:1 B4:.5 C5:.5 B4:.5 A4:.5 | G4:1 E4:1 D4:.5 D4:.5 | E4:1 A4:1 F#4:1 | G4:3'},
+ {name:'Deck the Halls',beat:.27,jingle:2,meter:4,chords:'C C G C C C G C G C D G C C F C',
+  mel:'G4:1.5 F4:.5 E4:1 D4:1 | C4:1 D4:1 E4:1 C4:1 | D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 | C4:1 B3:1 C4:2 | G4:1.5 F4:.5 E4:1 D4:1 | C4:1 D4:1 E4:1 C4:1 | D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 | C4:1 B3:1 C4:2 | D4:1.5 E4:.5 F4:1 D4:1 | E4:1.5 F4:.5 G4:1 D4:1 | E4:.5 F#4:.5 G4:1 A4:.5 B4:.5 C5:1 | B4:1 A4:1 G4:2 | G4:1.5 F4:.5 E4:1 D4:1 | C4:1 D4:1 E4:1 C4:1 | A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 | E4:1 D4:1 C4:2'}];
+ const PC={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+ const hz=m=>440*Math.pow(2,(m-69)/12),midi=n=>{const k=n.match(/^([A-G]#?)(\d)$/);return 12*(+k[2]+1)+PC[k[1]]};
+ let on=false,timer=null,bus=null,idx=0,noiseBuf=null;const b=document.getElementById('music');
+ const env=(g,t,v,a,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d)};
+ const voice=(type,f,t,d,v,a=.01)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;env(g,t,v,a,d);o.connect(g).connect(bus);o.start(t);o.stop(t+d+.05)};
+ const bell=(f,t,d)=>{voice('sine',f,t,Math.max(.35,d*1.4),.07);voice('sine',f*2,t,.25,.025);voice('triangle',f,t,d*.9,.03)};
+ const sleigh=(t,v)=>{if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const c=noiseBuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
+   const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=noiseBuf;f.type='highpass';f.frequency.value=7000;env(g,t,v,.003,.12);n.connect(f).connect(g).connect(bus);n.start(t);n.stop(t+.15)};
+ const play=()=>{AC=AC||new AudioContext();if(!bus){bus=AC.createGain();bus.gain.value=.9;bus.connect(AC.destination)}
+   const S0=SONGS[idx%SONGS.length],B=S0.beat,bars=S0.mel.split('|'),ch=S0.chords.split(' ');let t=AC.currentTime+.1;
+   bars.forEach((bar,bi)=>{const notes=bar.trim().split(/\s+/).map(x=>x.split(':')),len=notes.reduce((a,n)=>a+parseFloat(n[1]),0),root=midi((ch[bi]||'C')+'3')-12;
+     const full=len>=S0.meter;
+     for(let k=0;k<len;k++){const tt=t+k*B;if(full&&(k===0||(S0.meter===4&&k===2)))voice('triangle',hz(k===0?root:root+7),tt,B*1.8,.09,.005);
+       if(full&&k%(S0.meter===3?1:2)===1)[0,4,7].forEach(x=>voice('sine',hz(root+24+x),tt,B*.9,.012,.02));
+       for(let h=0;h<S0.jingle;h++)sleigh(tt+h*B/S0.jingle,h?0.02:0.035)}
+     let o=0;notes.forEach(([n,d])=>{bell(hz(midi(n)+12),t+o*B,parseFloat(d)*B);o+=parseFloat(d)});t+=len*B});
+   idx++;timer=setTimeout(()=>{if(on)play()},(t-AC.currentTime)*1000+900)};
  b.onclick=()=>{try{on=!on;b.setAttribute('aria-pressed',on);b.textContent=on?'🔇 Parar música':'🎵 Música';clearTimeout(timer);if(bus){bus.disconnect();bus=null}if(on){AC=AC||new AudioContext();AC.resume();play()}}catch(e){}};}
 }
 </script>
