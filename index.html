@@ -2760,12 +2760,14 @@ function guest(d){
 /* ---------- anfitrião ---------- */
 function host(){
 $('host').hidden=false;
-const DEFAULT_NAMES=['Danilo','Bianca','Paulo','Sandra','Jonas','Jonatas','Helena','Brian','Jota','Luana','Ronaldo'];
+const DEFAULT_NAMES=['Danilo','Bianca','Paulo','Sandra','Jonas','Jonatas','Elena','Bryan','Jota','Luana','Ronaldo'];
 const blank=()=>({names:DEFAULT_NAMES.slice(),baseUrl:'',valor:20,view:'nomes',revealed:false,chocTurn:null,chocSeq:0,choc:null,out:[],amigo:null,
   lad:{rounds:1,nJokers:1,jMode:'r',jKey:null,jokers:[],used:[],holds:null,order:null,turn:0,log:[],pending:null}});
 let S=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.names&&s.names.length)S=Object.assign(blank(),s,{lad:Object.assign(blank().lad,s.lad||{})})}catch(e){}
 const hot=window.claude?.hot;
+// correção dos nomes (Elena sem h, Bryan com y) para quem já tinha a lista salva
+if(!S.fixNames1){try{S=JSON.parse(JSON.stringify(S).replace(/"Helena"/g,'"Elena"').replace(/"Brian"/g,'"Bryan"'))}catch(e){}S.fixNames1=1}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 hot?.snapshot?.(()=>S);
 
