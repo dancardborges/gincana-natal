@@ -2627,9 +2627,16 @@ const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 /* ---------- conexão entre TV e celulares (ntfy.sh, gratuito) ---------- */
 const NTFY='https://ntfy.sh/',topicOf=id=>'gincana-natal-'+id;
 function pub(id,obj){try{fetch(NTFY+topicOf(id),{method:'POST',body:JSON.stringify(obj)}).catch(()=>{})}catch(e){}}
-function sub(id,cb,onstate){let es;try{es=new EventSource(NTFY+topicOf(id)+'/sse?since=all');
-  es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;cb(JSON.parse(m.message))}catch(x){}};
-  es.onopen=()=>onstate&&onstate(true);es.onerror=()=>onstate&&onstate(false)}catch(e){}return es}
+// recebe mensagens ao vivo (SSE); se a conexão cair, busca a cada 6 s até voltar
+function sub(id,cb,onstate){const seen=new Set();let es=null,poll=null;
+  const handle=m=>{if(!m||m.event&&m.event!=='message'||seen.has(m.id))return;seen.add(m.id);try{cb(JSON.parse(m.message))}catch(x){}};
+  const doPoll=()=>fetch(NTFY+topicOf(id)+'/json?poll=1&since=all').then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{if(l.trim())try{handle(JSON.parse(l))}catch(x){}});onstate&&onstate(true)}).catch(()=>onstate&&onstate(false));
+  const startPoll=()=>{if(!poll){doPoll();poll=setInterval(doPoll,6000)}};
+  try{es=new EventSource(NTFY+topicOf(id)+'/sse?since=all');
+    es.onmessage=e=>{try{handle(JSON.parse(e.data))}catch(x){}};
+    es.onopen=()=>{clearInterval(poll);poll=null;onstate&&onstate(true)};
+    es.onerror=()=>{onstate&&onstate(false);startPoll()}}catch(e){startPoll()}
+  return {close(){es&&es.close();clearInterval(poll)}}}
 function chainTarget(names,p,out,who){let t=names[p[names.indexOf(who)]],g=0;while(out.includes(t)&&t!==who&&g++<99)t=names[p[names.indexOf(t)]];return t}
 /* ---------- convidado ---------- */
 const hash=location.hash.slice(1);
@@ -2668,9 +2675,11 @@ function guest(d){
     sub(d.id,m=>{if(m.k!=='s'||(st&&m.seq<=st.seq))return;const wasMine=st&&st.turn===me&&!st.pending,wasJ=st&&st.jokers.includes(me);st=m;if((st.turn===me&&!st.pending&&!wasMine)||(st.jokers.includes(me)&&!wasJ)){buzz([200,100,200]);jingle()}render()});
   }
   function chocGuest(i){
-    const me=d.n[i];let st=null,sent=-1,opened=-1,live=false;
+    const me=d.n[i];let st=null,sent=-1,opened=-1,live=false,slow=false;setTimeout(()=>{slow=true;if(!st)render()},9000);
     const render=()=>{
-      const head=`<h1>${title}</h1><p>Você é <b>${esc(me)}</b></p>`;
+      const sig=st?'<p class="small" style="margin:0">🟢 Conectado à TV</p>':slow?'<div class="panel" style="border-color:var(--red)"><p>🔴 Ainda sem sinal da TV.</p><p class="small muted">Confira se a internet do celular está ligada e se a TV está com o jogo do chocolate aberto no site.</p><button id="retry" class="ghost">Tentar de novo</button></div>':'<p class="small muted" style="margin:0">🟡 Conectando à TV...</p>';
+      const head=`<h1>${title}</h1><p style="margin-bottom:4px">Você é <b>${esc(me)}</b></p>`+sig;
+      setTimeout(()=>{const r=$('retry');r&&(r.onclick=()=>location.reload())});
       if(!st){g.innerHTML=head+`<div class="panel"><p style="font-size:20px">⏳ Aguarde! A brincadeira ainda vai começar.</p><p class="muted">Deixe esta tela aberta. Quando for a sua vez, ela avisa.</p></div>`;return}
       const alive=d.n.filter(x=>!st.out.includes(x));
       if(alive.length===1){g.innerHTML=head+`<div class="panel"><div class="fancy" style="font-size:48px;color:var(--gold)">🏆 ${esc(alive[0])}</div><p>ganhou o pote!</p></div>`;return}
@@ -2788,10 +2797,13 @@ $('players').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const
   if(alive.length===1&&!wasOut)celebrate(`🏆 ${esc(alive[0])}`,`leva o pote de ${$('pot').textContent} e os chocolates!`);
 };
 $('resetChoc').onclick=()=>{S.out=[];S.chocTurn=null;sync();renderChoc()};
-let ES=null,ESid=null,live=false,advancing=-1;
-function sync(){if(!S.choc)return save();S.chocSeq=(S.chocSeq||0)+1;save();pub(S.choc.id,{k:'s',seq:S.chocSeq,turn:S.chocTurn,out:S.out})}
+let ES=null,ESid=null,live=false,advancing=-1,echoT=null;
+function setLive(v){live=v;const e=$('liveDot');if(e)e.innerHTML=liveTxt()}
+function liveTxt(){return live===true?'🟢 Conectado: os celulares estão recebendo':live==='bad'?`🔴 Os celulares não estão recebendo. ${self!==top?'Abra a gincana pelo site <b>dancardborges.github.io/gincana-natal</b> (dentro do Claude a conexão é bloqueada).':'Confira a internet desta TV/notebook.'}`:'🟡 Conectando aos celulares...'}
+function sync(){if(!S.choc)return save();S.chocSeq=(S.chocSeq||0)+1;save();pub(S.choc.id,{k:'s',seq:S.chocSeq,turn:S.chocTurn,out:S.out});
+  clearTimeout(echoT);echoT=setTimeout(()=>{if(live!==true)setLive('bad')},8000)}
 function connect(){if(!S.choc||ESid===S.choc.id)return;ES&&ES.close();ESid=S.choc.id;live=false;
-  ES=sub(S.choc.id,m=>{if(m.k==='ok'&&m.from===S.chocTurn&&m.seq===S.chocSeq&&advancing!==m.seq){advancing=m.seq;showDrawn()}},ok=>{live=ok;const e=$('liveDot');if(e)e.textContent=ok?'🟢 Celulares conectados':'🟡 Conectando aos celulares...'});
+  ES=sub(S.choc.id,m=>{if(m.k==='s'&&m.seq===S.chocSeq)setLive(true);if(m.k==='ok'&&m.from===S.chocTurn&&m.seq===S.chocSeq&&advancing!==m.seq){advancing=m.seq;showDrawn()}},ok=>{if(!ok&&live===true)setLive(false)});
   setTimeout(sync,1500)}
 function chocNames(){return S.choc?S.choc.names:S.names}
 function renderChain(){const names=chocNames(),alive=names.filter(x=>!S.out.includes(x)),c=$('chain');
@@ -2803,9 +2815,13 @@ function renderChain(){const names=chocNames(),alive=names.filter(x=>!S.out.incl
   const t=S.chocTurn;
   c.innerHTML=`<p class="muted" style="margin:0">Agora é a vez de</p><div class="big fancy">${esc(t)}</div>
     <p style="font-size:19px">${esc(t)}, o seu celular foi liberado! Veja quem você tirou, fale da pessoa e toque em <b>Pronto</b>.</p>
-    <p class="muted small" id="liveDot">${live?'🟢 Celulares conectados':'🟡 Conectando aos celulares...'}</p>
-    <div class="row" style="justify-content:center"><button class="ghost" id="showDrawn">Sem celular? Revelar pela TV</button></div>`;
-  $('showDrawn').onclick=showDrawn;
+    <p class="small" id="liveDot">${liveTxt()}</p>
+    <div class="row" style="justify-content:center"><button class="ghost" id="tvPeek">${esc(t)} está sem celular? Ver pela TV</button></div>`;
+  $('tvPeek').onclick=()=>{const d=S.choc,target=chainTarget(d.names,d.p,S.out,t);
+    ov(`<p style="font-size:20px">Só <b>${esc(t)}</b> olha a tela agora!</p><button id="hv" class="ghost" style="font-size:20px;padding:18px 26px;touch-action:none">👀 Segure para ver quem você tirou</button><div class="fancy" id="hw" style="font-size:64px;color:var(--gold)" hidden>${esc(target)}</div>
+      <p class="muted">Fale das qualidades da pessoa sem dizer o nome. Depois revele para todos.</p><div class="row" style="justify-content:center"><button id="hgo">Pronto, já falei! Revelar</button><button class="ghost" data-close>Cancelar</button></div>`,()=>{
+      const hv=$('hv'),show=v=>{$('hw').hidden=!v};hv.addEventListener('pointerdown',e=>{e.preventDefault();show(true)});for(const ev of ['pointerup','pointerleave','pointercancel'])hv.addEventListener(ev,()=>show(false));
+      $('hgo').onclick=showDrawn})};
 }
 function pickStart(){if(!S.choc){toast('Gere o sorteio primeiro.');return}
   const alive=chocNames().filter(x=>!S.out.includes(x)),win=alive[rnd(alive.length)],slot=$('slot');$('pickStart').disabled=true;
