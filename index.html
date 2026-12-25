@@ -290,6 +290,7 @@ main,header,.guest{position:relative;z-index:1}
     <div class="panel"><h2 style="font-size:28px">Ajustes do bingo</h2>
       <div class="row"><label for="balls">Bolas</label><select id="balls" style="width:120px"><option value="75">1 a 75 (BINGO)</option><option value="90">1 a 90</option></select></div>
       <div class="row" style="margin-top:10px"><label for="bFrom">Números da roleta: de</label><input id="bFrom" type="number" min="0" style="width:80px"><label for="bTo">até</label><input id="bTo" type="number" min="1" style="width:80px"></div>
+      <div class="row" style="margin-top:8px"><label for="bList">Só estes números (deixe vazio para usar de/até)</label><input id="bList" placeholder="5, 10, 29, 30" style="width:200px"></div>
       <p class="muted small">Cada número que sai não volta mais na roleta. Quando todos saírem, comece uma nova rodada com o próximo grupo de brindes.</p>
       <div class="row" style="margin-top:10px"><button class="ghost" id="newRound3">Começar nova rodada (outro dia)</button><button class="ghost" id="resetBingo">Recomeçar o bingo</button></div>
       <h2 style="font-size:24px;margin-top:14px">Prêmios sorteados</h2><ol class="log" id="blog"></ol>
@@ -3092,9 +3093,9 @@ function qDraw(){const Q=S.quem,cat=Q.cats[rnd(Q.cats.length)];let pool=qPool(ca
  const step=()=>{$('qSlot').textContent=cats[i++%cats.length];tick();delay*=1.15;if(delay<400)setTimeout(step,delay);else{fanfare();renderQuem()}};step()}
 
 /* ---------- bingo ---------- */
-function bingoInit(){S.bingo=Object.assign({balls:75,called:[],from:1,to:29,drawn:[],round:1,log:[]},S.bingo||{});const B=S.bingo;if(!B.drawn)B.drawn=[];if(B.from==null){B.from=1;B.to=13}if(!B.round)B.round=1;if(!B.fix29){if(B.to===13)B.to=29;B.fix29=1;save()}B.log=(B.log||[]).filter(x=>typeof x==='object');
+function bingoInit(){S.bingo=Object.assign({balls:75,called:[],from:1,to:29,drawn:[],round:1,log:[]},S.bingo||{});const B=S.bingo;if(!B.drawn)B.drawn=[];if(B.from==null){B.from=1;B.to=13}if(!B.round)B.round=1;if(!B.fix29){if(B.to===13)B.to=29;B.fix29=1;save()}if(!B.fix4){B.list='5,10,29,30';B.drawn=[];B.fix4=1;save()}if(B.list==null)B.list='';B.log=(B.log||[]).filter(x=>typeof x==='object');
  $('balls').value=B.balls;$('bFrom').value=B.from;$('bTo').value=B.to;
- $('newRound3').onclick=newRound;
+ $('newRound3').onclick=newRound;$('bList').value=B.list;$('bList').onchange=()=>{B.list=$('bList').value.trim();save();renderBingo()};
  $('balls').onchange=()=>{B.balls=+$('balls').value;save();renderBingo()};
  $('bFrom').onchange=$('bTo').onchange=()=>{B.from=Math.max(0,+$('bFrom').value||0);B.to=Math.max(B.from+1,+$('bTo').value||29);$('bTo').value=B.to;save();renderBingo()};
  $('drawBall').onclick=()=>{const left=[...Array(B.balls).keys()].map(i=>i+1).filter(n=>!B.called.includes(n));if(!left.length){toast('Todas as bolas já saíram!');return}
@@ -3109,7 +3110,7 @@ function bingoInit(){S.bingo=Object.assign({balls:75,called:[],from:1,to:29,draw
  renderBingo()}
 function newRound(){const B=S.bingo;confirmBox(`Começar a rodada ${B.round+1}? Todos os números voltam para a roleta (use no dia seguinte ou com o próximo grupo de brindes).`,()=>{B.round++;B.drawn=[];save();$('bres').hidden=true;renderBingo();toast(`Rodada ${B.round} começou! Todos os números voltaram para a roleta.`)})}
 function ballName(n){if(S.bingo.balls!==75)return String(n);return 'BINGO'[Math.floor((n-1)/15)]+' '+n}
-function stockOf(){const B=S.bingo,o=[];for(let n=B.from;n<=B.to;n++)o.push({n,total:1,left:B.drawn.includes(n)?0:1});return o}
+function stockOf(){const B=S.bingo,L=String(B.list||'').split(/[^0-9]+/).filter(Boolean).map(Number);const ns=L.length?[...new Set(L)].sort((a,b)=>a-b):[...Array(Math.max(0,B.to-B.from+1)).keys()].map(i=>B.from+i);return ns.map(n=>({n,total:1,left:B.drawn.includes(n)?0:1}))}
 let bAngle=0,bSpinning=false,bCharge=null,bRaf=0;
 function drawBWheel(hi){const c=$('bwheel'),x=c.getContext('2d'),W=c.width,r=W/2,av=stockOf().filter(s=>s.left>0);x.clearRect(0,0,W,W);
  if(!av.length){x.fillStyle='#124a37';x.beginPath();x.arc(r,r,r,0,7);x.fill();x.fillStyle='#fdf6e9';x.font='900 48px Nunito';x.textAlign='center';x.fillText('Acabaram!',r,r);return}
