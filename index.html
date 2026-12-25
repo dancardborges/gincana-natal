@@ -3092,11 +3092,11 @@ function qDraw(){const Q=S.quem,cat=Q.cats[rnd(Q.cats.length)];let pool=qPool(ca
  const step=()=>{$('qSlot').textContent=cats[i++%cats.length];tick();delay*=1.15;if(delay<400)setTimeout(step,delay);else{fanfare();renderQuem()}};step()}
 
 /* ---------- bingo ---------- */
-function bingoInit(){S.bingo=Object.assign({balls:75,called:[],from:1,to:13,drawn:[],round:1,log:[]},S.bingo||{});const B=S.bingo;if(!B.drawn)B.drawn=[];if(B.from==null){B.from=1;B.to=13}if(!B.round)B.round=1;B.log=(B.log||[]).filter(x=>typeof x==='object');
+function bingoInit(){S.bingo=Object.assign({balls:75,called:[],from:1,to:29,drawn:[],round:1,log:[]},S.bingo||{});const B=S.bingo;if(!B.drawn)B.drawn=[];if(B.from==null){B.from=1;B.to=13}if(!B.round)B.round=1;if(!B.fix29){if(B.to===13)B.to=29;B.fix29=1;save()}B.log=(B.log||[]).filter(x=>typeof x==='object');
  $('balls').value=B.balls;$('bFrom').value=B.from;$('bTo').value=B.to;
  $('newRound3').onclick=newRound;
  $('balls').onchange=()=>{B.balls=+$('balls').value;save();renderBingo()};
- $('bFrom').onchange=$('bTo').onchange=()=>{B.from=Math.max(0,+$('bFrom').value||0);B.to=Math.max(B.from+1,+$('bTo').value||13);$('bTo').value=B.to;save();renderBingo()};
+ $('bFrom').onchange=$('bTo').onchange=()=>{B.from=Math.max(0,+$('bFrom').value||0);B.to=Math.max(B.from+1,+$('bTo').value||29);$('bTo').value=B.to;save();renderBingo()};
  $('drawBall').onclick=()=>{const left=[...Array(B.balls).keys()].map(i=>i+1).filter(n=>!B.called.includes(n));if(!left.length){toast('Todas as bolas já saíram!');return}
    const n=left[rnd(left.length)];$('drawBall').disabled=true;let k=0;const step=()=>{$('ball').textContent=ballName(left[rnd(left.length)]);tick();if(++k<14)setTimeout(step,60+k*12);else{B.called.push(n);save();$('drawBall').disabled=false;renderBingo();tone([784,1047],.12,'sine',.08)}};step()};
  $('undoBall').onclick=()=>{B.called.pop();save();renderBingo()};
